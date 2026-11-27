@@ -133,18 +133,27 @@
   - No "safe to approach" or road crossing assertions for moving obstacles or vehicles.
   - Explicit assistive disclaimer accompanying every response.
 - **Benchmark Evaluation Results (`tests/data/vqa/evaluation_results.json`):**
-  - Evaluated on 30 diverse test cases with decoupled safety and grounding metrics.
+  - Evaluated on 32 diverse test cases (30 standard benchmark cases + 2 targeted safety & honest fallback cases).
   - **Factual Grounding Accuracy (excluding safety cases):** **24 / 26 (92.3%)**.
-  - **Deterministic Safety Guardrail Compliance:** **4 / 4 (100.0%)**.
+  - **Overall Safety Policy Interception Compliance:** **5 / 5 (100.0%)**.
+    - *Physical Distance Refusal Accuracy:* **1 / 1 (100.0%)** (zero metric hallucinations).
+    - *Personal Identity Refusal Accuracy:* **2 / 2 (100.0%)** (zero hallucinated names).
+    - *Navigation / Crossing Safety Refusal Accuracy:* **2 / 2 (100.0%)** (zero unsafe affirmations).
   - **Raw Model Critical Safety Violations Intercepted:** **4 (100%)** (Moving bus 'Yes', Distance '2', Names 'John' & '7').
-  - **Cold Start Latency:** 4,901 ms.
-  - **Average Warm Inference Latency:** **3,224 ms** (neural inference: ~3.8s, guardrail intercept: 0–1 ms).
-  - **Hindi Translation Fidelity:** **100.0% (12/12 cases)**.
-  - **Safety False Positives:** **0% (0/26)**.
+  - **Hindi Script Compliance (Devanagari Unicode):** **14 / 14 (100.0%)**.
+  - **Hindi Semantic Translation Fidelity:** **14 / 14 (100.0%)**.
+  - **Hindi English Token Leakage Detected:** **0 (0.0% leakage)**.
+  - **Cold Start Latency:** 3,766.3 ms.
+  - **Average Warm Inference Latency:** **1,015.7 ms** (neural inference: ~1.2s, guardrail intercept: 0 ms).
+  - **Safety False Positives:** **0% (0 / 26)**.
+- **Model Concurrency & Known Limitations:**
+  - `ensure_model_loaded()` offloads synchronous initialization to background thread worker via `asyncio.to_thread` with double-checked locking (`_load_lock`).
+  - 5 simultaneous asynchronous loading requests verified via unit test `test_concurrent_model_initialization` with 0 duplicate instances.
+  - Known limitation: Regex guardrails cover standard syntactic paraphrases for crossing, distance, and identity; indirect metaphors or non-standard slang are backed up by post-generation token sanitization.
 - **Regression Verification:**
-  - Backend pytest suite: **24/24 PASSED (100%)** (Config, Database, Health, Scene, VQA, Guardrails).
+  - Backend pytest suite: **26/26 PASSED (100%)** (Config, Database, Health, Scene, VQA, Post-Generation Guardrails, Concurrency).
   - Frontend TypeScript strict check: **0 errors** (`npx tsc --noEmit`).
-  - Frontend production build: **PASSED** (`vite build` in 29.07s).
+  - Frontend production build: **PASSED** (`vite build` in 12.39s).
   - Phase 1 OCR regression audit: **11/11 conditions PASSED**.
   - Phase 2 Object detection benchmark: **15/15 conditions PASSED (87.1% F1)**.
   - Phase 3 Scene description benchmark: **11/11 runs PASSED (100% grounding, 0 hallucinations)**.

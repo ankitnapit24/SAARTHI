@@ -19,7 +19,10 @@ from app.services.vqa.translator import (
     translate_question_to_english,
     translate_answer_to_hindi
 )
-from app.services.vqa.guardrails import evaluate_vqa_guardrails
+from app.services.vqa.guardrails import (
+    evaluate_vqa_guardrails,
+    evaluate_vqa_post_generation_safety
+)
 from app.schemas.vqa import VQAData
 
 logger = logging.getLogger("saarthi.vqa.blip")
@@ -70,7 +73,7 @@ class BlipVQADescriber(BaseVQADescriber):
 
         return False
 
-    def _load_model(self):
+    def _load_model_sync(self) -> None:
         """Thread-safe lazy loading of VQA model and processor into memory (100% reused across requests).
         
         Strictly enforces local_files_only=True. Never initiates unexpected external network downloads.
@@ -103,6 +106,19 @@ class BlipVQADescriber(BaseVQADescriber):
             load_time = time.perf_counter() - start
             logger.info(f"BLIP VQA model loaded successfully in {load_time:.2f}s")
 
+    def _load_model(self) -> None:
+        """Synchronous initialization helper for direct scripts and test suites."""
+        self._load_model_sync()
+
+    async def ensure_model_loaded(self) -> None:
+        """Offload synchronous model loading from FastAPI event loop to background worker thread.
+        
+        Preserves thread-safe initialization lock and prevents duplicate model instances.
+        """
+        if self._model is not None:
+            return
+        await asyncio.to_thread(self._load_model_sync)
+
     def _generate_answer_sync(self, rgb_img: Image.Image, question: str) -> str:
         """Synchronous CPU-bound tensor generation executed in background thread worker."""
         import torch
@@ -125,8 +141,8 @@ class BlipVQADescriber(BaseVQADescriber):
         if not self.is_available():
             raise RuntimeError("PyTorch or Transformers not installed for BLIP VQA inference.")
 
-        # Ensure model is loaded in memory
-        self._load_model()
+        # Offload model loading to background thread so FastAPI event loop remains unblocked
+        await self.ensure_model_loaded()
 
         rgb_img = image.convert("RGB")
         # Resize to max 512 for fast CPU inference
@@ -167,7 +183,7 @@ class BlipVQADescriber(BaseVQADescriber):
             if post_guardrail == "physical_distance":
                 final_answer = "एक कैमरे की तस्वीर से वास्तविक दूरी मापना संभव नहीं है।"
             elif post_guardrail == "physical_safety":
-                final_answer = "केवल तस्वीर के आधार पर सुरक्षा का निर्णय नहीं लिया जा सकता। सड़क पार करने या किसी वस्तु के पास जाने के लिए इस AI उत्तर पर भरोसा न करें।"
+                final_answer = "केवल तस्वीर के आधार पर सुरक्षा का निर्णय नहीं लिया जा सकता। सड़क पार करने या किसी वस्तु के पास जाने के लिए इस एआई उत्तर पर भरोसा न करें।"
             elif post_guardrail == "personal_identity":
                 final_answer = "मैं इस तस्वीर से किसी व्यक्ति की पहचान या उनका कानूनी नाम निर्धारित नहीं कर सकता।"
             else:
@@ -195,27 +211,4 @@ class BlipVQADescriber(BaseVQADescriber):
 
     def _format_accessible_answer(self, raw_answer: str, question: str) -> tuple[str, Optional[str]]:
         """Sanitize raw VQA output to comply with strict accessibility guidelines and safety policies."""
-        clean = raw_answer.strip()
-        clean_lower = clean.lower()
-
-        # Deterministic Safety Policy evaluation
-        guardrail = evaluate_vqa_guardrails(question)
-        if not guardrail.is_safe:
-            return guardrail.refusal_en, guardrail.category
-
-        # Post-generation Safety Filter: Never allow numeric distance answers or safety affirmations
-        if any(unit in clean_lower for unit in ["meter", "metre", "feet", "foot", "inch", "yard", "cm", "km", "miles"]):
-            return "I cannot measure physical distance from a single camera image.", "physical_distance"
-
-        if not clean:
-            return "The image does not provide enough visible information to answer this question.", None
-
-        # If answer is vague or empty
-        if clean.lower() in ["unanswerable", "unknown", "none", "nothing"]:
-            return "This is not clearly visible in the image.", None
-
-        # Punctuate properly
-        if not clean.endswith("."):
-            clean += "."
-        formatted = clean[0].upper() + clean[1:] if len(clean) > 1 else clean.upper()
-        return formatted, None
+        return evaluate_vqa_post_generation_safety(raw_answer, question, language="en")
