@@ -49,13 +49,14 @@ export interface VQAData {
   answer: string;
   original_question: string;
   language: string;
-  provider: 'blip-vqa' | 'heuristic';
+  provider: 'blip-vqa' | 'heuristic' | 'guardrail';
   model_name: string;
   is_neural: boolean;
   confidence?: number | null;
   processing_time_ms: number;
   disclaimer: string;
   fallback_reason?: string | null;
+  guardrail_triggered?: string | null;
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';

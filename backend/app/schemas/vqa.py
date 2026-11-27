@@ -71,3 +71,8 @@ class VQAData(BaseModel):
         description="Explanation if neural VLM was bypassed or unavailable",
         json_schema_extra={"example": None}
     )
+    guardrail_triggered: Optional[str] = Field(
+        default=None,
+        description="Safety guardrail triggered: 'physical_safety', 'physical_distance', 'personal_identity', or None",
+        json_schema_extra={"example": "physical_safety"}
+    )

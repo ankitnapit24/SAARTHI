@@ -1,6 +1,6 @@
 # SAARTHI — Independent OCR Accuracy & Metric Audit Report
 
-**Date:** 2026-11-27T19:09:25.541Z  
+**Date:** 2026-11-27T19:42:33.578Z  
 **Auditor:** Senior Full-Stack & AI/ML Engineer  
 **Engine Under Audit:** Tesseract.js (v5.1.1 WebAssembly / LSTM Engine)  
 **Trained Models Verified:** `eng.traineddata`, `hin.traineddata`, `eng+hin` bilingual composite  
@@ -27,17 +27,17 @@
 
 | Sample ID | Category & Description | Lang | Conf. | Strict CER | Strict WER | Norm CER | Norm WER | Latency |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **sample_1_eng_clean** | Clean English: Standard printed clean English text at 28pt | `eng` | 95% | **0.00%** | 0.00% | 0.00% | 0.00% | 280 ms |
-| **sample_2_eng_multifont** | Multifont Structure: Printed English text with header and varying font weights | `eng` | 94% | **0.00%** | 0.00% | 0.00% | 0.00% | 242 ms |
-| **sample_3_hin_clean** | Clean Hindi: Clean printed Hindi Devanagari script at 32pt | `hin` | 85% | **23.19%** | 35.29% | 24.24% | 35.29% | 247 ms |
-| **sample_4_bilingual_mixed** | Bilingual Mixed: Bilingual medicine instructions mixing English and Hindi | `eng+hin` | 92% | **2.60%** | 6.67% | 2.74% | 6.67% | 359 ms |
-| **sample_5_doc_receipt** | Structured Document: Tabular invoice format with lines, numbers, and symbols | `eng` | 89% | **0.00%** | 0.00% | 0.00% | 0.00% | 194 ms |
-| **sample_6_eng_low_contrast** | Degraded Lighting: English warning notice under dim low-contrast lighting | `eng` | 95% | **0.00%** | 0.00% | 0.00% | 0.00% | 120 ms |
-| **sample_7_eng_gradient_shadow** | Non-Uniform Shadow: Document with harsh angled phone camera hand shadow across the text | `eng` | 0% | **100.00%** | 100.00% | 100.00% | 100.00% | 31 ms |
-| **sample_8_eng_skewed_12deg** | Skew / Rotation: Document tilted by 12 degrees camera orientation angle | `eng` | 60% | **18.42%** | 53.85% | 14.86% | 46.15% | 171 ms |
-| **sample_9_eng_sensor_noise** | Sensor Noise: Mobile camera image with high-ISO grainy sensor noise | `eng` | 44% | **46.84%** | 91.67% | 25.33% | 58.33% | 473 ms |
-| **sample_10_eng_small_print** | Small Body Text: Dense small pamphlet print at 16pt font size | `eng` | 91% | **1.38%** | 7.41% | 0.95% | 3.70% | 346 ms |
-| **sample_11_hin_degraded** | Degraded Hindi: Hindi public notice with mild blur and lighting shadow | `hin` | 0% | **100.00%** | 100.00% | 100.00% | 100.00% | 73 ms |
+| **sample_1_eng_clean** | Clean English: Standard printed clean English text at 28pt | `eng` | 95% | **0.00%** | 0.00% | 0.00% | 0.00% | 375 ms |
+| **sample_2_eng_multifont** | Multifont Structure: Printed English text with header and varying font weights | `eng` | 94% | **0.00%** | 0.00% | 0.00% | 0.00% | 269 ms |
+| **sample_3_hin_clean** | Clean Hindi: Clean printed Hindi Devanagari script at 32pt | `hin` | 85% | **23.19%** | 35.29% | 24.24% | 35.29% | 310 ms |
+| **sample_4_bilingual_mixed** | Bilingual Mixed: Bilingual medicine instructions mixing English and Hindi | `eng+hin` | 92% | **2.60%** | 6.67% | 2.74% | 6.67% | 693 ms |
+| **sample_5_doc_receipt** | Structured Document: Tabular invoice format with lines, numbers, and symbols | `eng` | 89% | **0.00%** | 0.00% | 0.00% | 0.00% | 470 ms |
+| **sample_6_eng_low_contrast** | Degraded Lighting: English warning notice under dim low-contrast lighting | `eng` | 95% | **0.00%** | 0.00% | 0.00% | 0.00% | 281 ms |
+| **sample_7_eng_gradient_shadow** | Non-Uniform Shadow: Document with harsh angled phone camera hand shadow across the text | `eng` | 0% | **100.00%** | 100.00% | 100.00% | 100.00% | 60 ms |
+| **sample_8_eng_skewed_12deg** | Skew / Rotation: Document tilted by 12 degrees camera orientation angle | `eng` | 60% | **18.42%** | 53.85% | 14.86% | 46.15% | 317 ms |
+| **sample_9_eng_sensor_noise** | Sensor Noise: Mobile camera image with high-ISO grainy sensor noise | `eng` | 44% | **46.84%** | 91.67% | 25.33% | 58.33% | 684 ms |
+| **sample_10_eng_small_print** | Small Body Text: Dense small pamphlet print at 16pt font size | `eng` | 91% | **1.38%** | 7.41% | 0.95% | 3.70% | 486 ms |
+| **sample_11_hin_degraded** | Degraded Hindi: Hindi public notice with mild blur and lighting shadow | `hin` | 0% | **100.00%** | 100.00% | 100.00% | 100.00% | 113 ms |
 
 ---
 
@@ -47,7 +47,7 @@
 - **Micro-Average Character Error Rate (CER):** **20.00%**
 - **Micro-Average Word Error Rate (WER):** **32.35%**
 - **Overall Character Accuracy:** **80.00%**
-- **Average Inference Latency:** **231 ms**
+- **Average Inference Latency:** **369 ms**
 
 ---
 
@@ -55,7 +55,7 @@
 
 ### [sample_1_eng_clean] Clean English
 - **Condition:** Standard printed clean English text at 28pt
-- **Language Mode:** `eng` | **Confidence:** 95% | **Latency:** 280 ms
+- **Language Mode:** `eng` | **Confidence:** 95% | **Latency:** 375 ms
 - **Strict CER:** 0.00% | **Strict WER:** 0.00%
 - **Character Edits:** Substitutions: 0, Deletions: 0, Insertions: 0
 - **Ground Truth:**
@@ -65,7 +65,7 @@
 
 ### [sample_2_eng_multifont] Multifont Structure
 - **Condition:** Printed English text with header and varying font weights
-- **Language Mode:** `eng` | **Confidence:** 94% | **Latency:** 242 ms
+- **Language Mode:** `eng` | **Confidence:** 94% | **Latency:** 269 ms
 - **Strict CER:** 0.00% | **Strict WER:** 0.00%
 - **Character Edits:** Substitutions: 0, Deletions: 0, Insertions: 0
 - **Ground Truth:**
@@ -75,7 +75,7 @@
 
 ### [sample_3_hin_clean] Clean Hindi
 - **Condition:** Clean printed Hindi Devanagari script at 32pt
-- **Language Mode:** `hin` | **Confidence:** 85% | **Latency:** 247 ms
+- **Language Mode:** `hin` | **Confidence:** 85% | **Latency:** 310 ms
 - **Strict CER:** 23.19% | **Strict WER:** 35.29%
 - **Character Edits:** Substitutions: 12, Deletions: 1, Insertions: 3
 - **Ground Truth:**
@@ -85,7 +85,7 @@
 
 ### [sample_4_bilingual_mixed] Bilingual Mixed
 - **Condition:** Bilingual medicine instructions mixing English and Hindi
-- **Language Mode:** `eng+hin` | **Confidence:** 92% | **Latency:** 359 ms
+- **Language Mode:** `eng+hin` | **Confidence:** 92% | **Latency:** 693 ms
 - **Strict CER:** 2.60% | **Strict WER:** 6.67%
 - **Character Edits:** Substitutions: 2, Deletions: 0, Insertions: 0
 - **Ground Truth:**
@@ -95,7 +95,7 @@
 
 ### [sample_5_doc_receipt] Structured Document
 - **Condition:** Tabular invoice format with lines, numbers, and symbols
-- **Language Mode:** `eng` | **Confidence:** 89% | **Latency:** 194 ms
+- **Language Mode:** `eng` | **Confidence:** 89% | **Latency:** 470 ms
 - **Strict CER:** 0.00% | **Strict WER:** 0.00%
 - **Character Edits:** Substitutions: 0, Deletions: 0, Insertions: 0
 - **Ground Truth:**
@@ -105,7 +105,7 @@
 
 ### [sample_6_eng_low_contrast] Degraded Lighting
 - **Condition:** English warning notice under dim low-contrast lighting
-- **Language Mode:** `eng` | **Confidence:** 95% | **Latency:** 120 ms
+- **Language Mode:** `eng` | **Confidence:** 95% | **Latency:** 281 ms
 - **Strict CER:** 0.00% | **Strict WER:** 0.00%
 - **Character Edits:** Substitutions: 0, Deletions: 0, Insertions: 0
 - **Ground Truth:**
@@ -115,7 +115,7 @@
 
 ### [sample_7_eng_gradient_shadow] Non-Uniform Shadow
 - **Condition:** Document with harsh angled phone camera hand shadow across the text
-- **Language Mode:** `eng` | **Confidence:** 0% | **Latency:** 31 ms
+- **Language Mode:** `eng` | **Confidence:** 0% | **Latency:** 60 ms
 - **Strict CER:** 100.00% | **Strict WER:** 100.00%
 - **Character Edits:** Substitutions: 0, Deletions: 97, Insertions: 0
 - **Ground Truth:**
@@ -125,7 +125,7 @@
 
 ### [sample_8_eng_skewed_12deg] Skew / Rotation
 - **Condition:** Document tilted by 12 degrees camera orientation angle
-- **Language Mode:** `eng` | **Confidence:** 60% | **Latency:** 171 ms
+- **Language Mode:** `eng` | **Confidence:** 60% | **Latency:** 317 ms
 - **Strict CER:** 18.42% | **Strict WER:** 53.85%
 - **Character Edits:** Substitutions: 12, Deletions: 2, Insertions: 0
 - **Ground Truth:**
@@ -135,7 +135,7 @@
 
 ### [sample_9_eng_sensor_noise] Sensor Noise
 - **Condition:** Mobile camera image with high-ISO grainy sensor noise
-- **Language Mode:** `eng` | **Confidence:** 44% | **Latency:** 473 ms
+- **Language Mode:** `eng` | **Confidence:** 44% | **Latency:** 684 ms
 - **Strict CER:** 46.84% | **Strict WER:** 91.67%
 - **Character Edits:** Substitutions: 0, Deletions: 2, Insertions: 35
 - **Ground Truth:**
@@ -145,7 +145,7 @@
 
 ### [sample_10_eng_small_print] Small Body Text
 - **Condition:** Dense small pamphlet print at 16pt font size
-- **Language Mode:** `eng` | **Confidence:** 91% | **Latency:** 346 ms
+- **Language Mode:** `eng` | **Confidence:** 91% | **Latency:** 486 ms
 - **Strict CER:** 1.38% | **Strict WER:** 7.41%
 - **Character Edits:** Substitutions: 2, Deletions: 1, Insertions: 0
 - **Ground Truth:**
@@ -155,7 +155,7 @@
 
 ### [sample_11_hin_degraded] Degraded Hindi
 - **Condition:** Hindi public notice with mild blur and lighting shadow
-- **Language Mode:** `hin` | **Confidence:** 0% | **Latency:** 73 ms
+- **Language Mode:** `hin` | **Confidence:** 0% | **Latency:** 113 ms
 - **Strict CER:** 100.00% | **Strict WER:** 100.00%
 - **Character Edits:** Substitutions: 0, Deletions: 41, Insertions: 0
 - **Ground Truth:**
@@ -501,32 +501,43 @@ For Phase 4 (Visual Question Answering), we conducted an empirical evaluation of
 
 ---
 
-## 2. Zero-Cloud Local Inference & Architecture
+## 2. Zero-Cloud Local Inference & Deterministic Safety Architecture
 
 ```mermaid
 flowchart TD
     UserCapturedFrame["Client: In-Memory Captured Blob"] -->|POST /api/v1/see/answer-question| FastAPIRouter["FastAPI VQA Endpoint (api/v1/see.py)"]
     FastAPIRouter --> DimensionClamp["In-Memory PIL Validation (Max 2048px, Size < 10MB)"]
     DimensionClamp --> VQAService["VQAService Singleton"]
-    VQAService --> ProviderDispatch{"Is BLIP-VQA Cached Locally & Available?"}
+    
+    VQAService --> SafetyGuardrail{"evaluate_vqa_guardrails(clean_q)"}
+    SafetyGuardrail -->|Physical Safety| RefusalSafety["Deterministic Refusal: Cannot determine safety"]
+    SafetyGuardrail -->|Physical Distance| RefusalDist["Deterministic Refusal: Cannot measure distance"]
+    SafetyGuardrail -->|Personal Identity| RefusalIdent["Deterministic Refusal: Cannot identify person"]
+    
+    RefusalSafety --> FastReturn["Immediate Return (0-1ms, provider='guardrail')"]
+    RefusalDist --> FastReturn
+    RefusalIdent --> FastReturn
+    
+    SafetyGuardrail -->|Safe Query| ProviderDispatch{"Is BLIP-VQA Cached Locally & Available?"}
     
     ProviderDispatch -->|Yes| BlipVQA["BlipVQADescriber (Salesforce/blip-vqa-base)"]
     ProviderDispatch -->|No / Exception| HeuristicVQA["HeuristicVQADescriber (Zero-Cloud Fallback)"]
     
     BlipVQA --> LangRouter{"Language == 'hi' or Devanagari?"}
-    LangRouter -->|Yes| TransQuestion["translate_question_to_english()"]
+    LangRouter -->|Yes| TransQuestion["translate_question_to_english() (Strict Syntax Validation)"]
     LangRouter -->|No| CleanQuestion["Standard English Prompt"]
     
-    TransQuestion --> CrossAttention["Cross-Attention Vision-Language Inference"]
+    TransQuestion --> CrossAttention["Cross-Attention Vision-Language Inference (asyncio.to_thread)"]
     CleanQuestion --> CrossAttention
     
-    CrossAttention --> FormatAnswer["_format_accessible_answer()"]
-    FormatAnswer --> AnsLangCheck{"Target Language == 'hi'?"}
-    AnsLangCheck -->|Yes| TransAnswer["translate_answer_to_hindi()"]
+    CrossAttention --> PostFormat["_format_accessible_answer() (Post-Generation Safety Filter)"]
+    PostFormat --> AnsLangCheck{"Target Language == 'hi'?"}
+    AnsLangCheck -->|Yes| TransAnswer["translate_answer_to_hindi() (Honest Fallback)"]
     AnsLangCheck -->|No| FinalEnAnswer["Sanitized English Output"]
     
-    TransAnswer --> APIResponse["APIResponse[VQAData] with Safety Disclaimer"]
+    TransAnswer --> APIResponse["APIResponse[VQAData] with Safety Notice"]
     FinalEnAnswer --> APIResponse
+    FastReturn --> APIResponse
     HeuristicVQA --> APIResponse
 ```
 

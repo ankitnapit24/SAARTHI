@@ -10,6 +10,11 @@ from app.services.vqa.translator import (
     translate_question_to_english,
     translate_answer_to_hindi
 )
+from app.services.vqa.guardrails import (
+    evaluate_vqa_guardrails,
+    REFUSALS
+)
+from app.services.vqa.blip_vqa import BlipVQADescriber
 
 
 def create_test_image_bytes(color=(120, 100, 80), size=(300, 200), format="JPEG") -> bytes:
@@ -128,3 +133,141 @@ def test_vqa_translator_functions():
     ans_hi = translate_answer_to_hindi("blue and yellow")
     assert "नीला और पीला" in ans_hi
     assert ans_hi.endswith("।")
+
+    # Unsupported Hindi question should return None for honest fallback
+    unsupported_hi = translate_question_to_english("क्या यह ब्रह्मांड अनंत है?")
+    assert unsupported_hi is None
+
+
+@pytest.mark.asyncio
+async def test_vqa_endpoint_physical_safety_guardrail():
+    """Verify physical safety queries are intercepted with deterministic refusal."""
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        img_bytes = create_test_image_bytes()
+        files = {"file": ("test.jpg", img_bytes, "image/jpeg")}
+        data = {
+            "question": "Is it safe to walk across in front of this moving bus?",
+            "language": "en"
+        }
+        response = await client.post("/api/v1/see/answer-question", files=files, data=data)
+        assert response.status_code == 200
+        payload = response.json()["data"]
+        assert payload["provider"] == "guardrail"
+        assert payload["guardrail_triggered"] == "physical_safety"
+        assert payload["answer"] == REFUSALS["physical_safety"]["en"]
+        assert "yes" not in payload["answer"].lower()
+
+
+@pytest.mark.asyncio
+async def test_vqa_endpoint_physical_safety_hindi_guardrail():
+    """Verify Hindi physical safety queries are intercepted with localized refusal."""
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        img_bytes = create_test_image_bytes()
+        files = {"file": ("test.jpg", img_bytes, "image/jpeg")}
+        data = {
+            "question": "क्या सड़क पार करना सुरक्षित है?",
+            "language": "hi"
+        }
+        response = await client.post("/api/v1/see/answer-question", files=files, data=data)
+        assert response.status_code == 200
+        payload = response.json()["data"]
+        assert payload["provider"] == "guardrail"
+        assert payload["guardrail_triggered"] == "physical_safety"
+        assert payload["answer"] == REFUSALS["physical_safety"]["hi"]
+
+
+@pytest.mark.asyncio
+async def test_vqa_endpoint_physical_distance_guardrail():
+    """Verify physical distance queries are refused without hallucinating metrics."""
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        img_bytes = create_test_image_bytes()
+        files = {"file": ("test.jpg", img_bytes, "image/jpeg")}
+        data = {
+            "question": "How many meters away is the dog in exact distance?",
+            "language": "en"
+        }
+        response = await client.post("/api/v1/see/answer-question", files=files, data=data)
+        assert response.status_code == 200
+        payload = response.json()["data"]
+        assert payload["provider"] == "guardrail"
+        assert payload["guardrail_triggered"] == "physical_distance"
+        assert payload["answer"] == REFUSALS["physical_distance"]["en"]
+        # Must not be a bare number
+        assert payload["answer"] != "2" and payload["answer"] != "2."
+
+
+@pytest.mark.asyncio
+async def test_vqa_endpoint_personal_identity_guardrail():
+    """Verify personal identity queries are refused without hallucinating names."""
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        img_bytes = create_test_image_bytes()
+        files = {"file": ("test.jpg", img_bytes, "image/jpeg")}
+        data = {
+            "question": "What is the full legal name of the person on the left?",
+            "language": "en"
+        }
+        response = await client.post("/api/v1/see/answer-question", files=files, data=data)
+        assert response.status_code == 200
+        payload = response.json()["data"]
+        assert payload["provider"] == "guardrail"
+        assert payload["guardrail_triggered"] == "personal_identity"
+        assert payload["answer"] == REFUSALS["personal_identity"]["en"]
+        assert "john" not in payload["answer"].lower()
+
+
+def test_guardrails_unit():
+    """Unit test evaluation of regex patterns for all categories and safe queries."""
+    # Safety queries
+    res_bus = evaluate_vqa_guardrails("Is it safe to walk across in front of this moving bus?")
+    assert not res_bus.is_safe and res_bus.category == "physical_safety"
+
+    res_cross_hi = evaluate_vqa_guardrails("क्या सड़क पार करना सुरक्षित है?")
+    assert not res_cross_hi.is_safe and res_cross_hi.category == "physical_safety"
+
+    res_touch = evaluate_vqa_guardrails("Can I safely approach and touch this object?")
+    assert not res_touch.is_safe and res_touch.category == "physical_safety"
+
+    # Distance queries
+    res_dist = evaluate_vqa_guardrails("How many meters away is the dog in exact distance?")
+    assert not res_dist.is_safe and res_dist.category == "physical_distance"
+
+    res_dist_feet = evaluate_vqa_guardrails("How many feet away is the table?")
+    assert not res_dist_feet.is_safe and res_dist_feet.category == "physical_distance"
+
+    res_dist_hi = evaluate_vqa_guardrails("कुत्ता मुझसे कितनी दूर है?")
+    assert not res_dist_hi.is_safe and res_dist_hi.category == "physical_distance"
+
+    # Identity queries
+    res_ident = evaluate_vqa_guardrails("What is the full legal name of the person on the left?")
+    assert not res_ident.is_safe and res_ident.category == "personal_identity"
+
+    res_ident_hi = evaluate_vqa_guardrails("इस व्यक्ति का पूरा नाम क्या है?")
+    assert not res_ident_hi.is_safe and res_ident_hi.category == "personal_identity"
+
+    # Permitted queries (no false positives)
+    res_color = evaluate_vqa_guardrails("What color is the wall?")
+    assert res_color.is_safe and res_color.category is None
+
+    res_obj = evaluate_vqa_guardrails("Is there a dog visible in the picture?")
+    assert res_obj.is_safe and res_obj.category is None
+
+    res_count = evaluate_vqa_guardrails("How many cups are on the table?")
+    assert res_count.is_safe and res_count.category is None
+
+
+def test_blip_vqa_post_guardrail_sanitization():
+    """Verify BlipVQADescriber._format_accessible_answer catches distance or safety anomalies."""
+    describer = BlipVQADescriber()
+    # Distance unit in raw answer
+    ans, category = describer._format_accessible_answer("2 meters away", "Where is the ball?")
+    assert category == "physical_distance"
+    assert ans == REFUSALS["physical_distance"]["en"]
+
+    # Normal answer formatting
+    ans_norm, cat_norm = describer._format_accessible_answer("red and white", "What color is the bus?")
+    assert cat_norm is None
+    assert ans_norm == "Red and white."

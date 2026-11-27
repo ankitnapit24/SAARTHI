@@ -10,6 +10,7 @@ from app.schemas.vqa import VQAData
 from app.services.vqa.base import BaseVQADescriber
 from app.services.vqa.blip_vqa import BlipVQADescriber
 from app.services.vqa.heuristic_vqa import HeuristicVQADescriber
+from app.services.vqa.guardrails import evaluate_vqa_guardrails
 
 logger = logging.getLogger("saarthi.vqa.service")
 
@@ -42,6 +43,7 @@ class VQAService:
         language: str = "en"
     ) -> VQAData:
         """Validate uploaded image bytes in-memory and execute question answering."""
+        start_time = time.perf_counter()
         if not image_bytes or len(image_bytes) == 0:
             raise ValueError("Empty image data provided.")
 
@@ -67,6 +69,26 @@ class VQAService:
         max_dim = 2048
         if img.width > max_dim or img.height > max_dim:
             img.thumbnail((max_dim, max_dim), Image.Resampling.BILINEAR)
+
+        # Check deterministic safety guardrails before allocating neural resources or dispatching inference
+        guardrail = evaluate_vqa_guardrails(clean_q)
+        if not guardrail.is_safe:
+            lang_code = language.lower().strip()
+            refusal = guardrail.get_refusal(language=lang_code)
+            elapsed_ms = int((time.perf_counter() - start_time) * 1000)
+            logger.info(f"VQA safety guardrail triggered: {guardrail.category} for question '{clean_q}'")
+            return VQAData(
+                original_question=clean_q,
+                answer=refusal,
+                confidence=None,
+                language=lang_code,
+                provider="guardrail",
+                model_name="DeterministicSafetyPolicy",
+                is_neural=False,
+                processing_time_ms=elapsed_ms,
+                guardrail_triggered=guardrail.category,
+                disclaimer="Safety Policy Refusal: This question involves physical navigation or identity safety."
+            )
 
         provider = self._select_provider()
         try:

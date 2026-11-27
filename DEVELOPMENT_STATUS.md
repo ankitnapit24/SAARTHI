@@ -100,42 +100,54 @@
   - Phase 2 Object detection benchmark: 15/15 conditions PASSED (Precision: 84.4%, Recall: 90.0%, F1: 87.1%).
   - Phase 3 Scene description benchmark: 11/11 runs PASSED (100% grounding, 0% distance claims, 0 unsupported objects, 3444 ms mean latency on CPU).
 
-### Phase 4: SEE — Visual Question Answering (VQA) (COMPLETED & VERIFIED)
+### Phase 4: SEE — Visual Question Answering (VQA) (COMPLETED & AUDITED)
 - **Model Architecture:** Salesforce BLIP Visual Question Answering (`Salesforce/blip-vqa-base`, ~980 MB, BSD-3-Clause) executing offline neural inference on multi-core CPU with in-memory caching and zero cloud dependencies.
+- **Deterministic Safety Guardrail Engine (`guardrails.py`):**
+  - Implemented strict pre-inference policy interception before allocating CPU/GPU resources.
+  - **Physical Safety:** Prohibits answering whether it is safe to cross streets, walk in front of moving vehicles, or approach/touch objects.
+  - **Physical Distance:** Strictly refuses to guess metric or imperial distances (meters, feet) from single 2D RGB images.
+  - **Personal Identity:** Strictly refuses to guess real or legal names of persons in images.
+  - Standardized localized refusal semantics in both English and Hindi.
+  - Intercepted queries return in **0–1 ms** with `provider="guardrail"` and `guardrail_triggered` explicitly identified.
+- **Post-Generation Safety Filter:**
+  - `_format_accessible_answer` checks generated model tokens for distance units or safety claims as a second layer of defense.
 - **Dual-Provider Architecture & Transparency:**
-  - `BlipVQADescriber`: Primary local vision-language neural model performing cross-attention reasoning over image pixels and question embeddings.
+  - `BlipVQADescriber`: Primary local vision-language neural model performing cross-attention reasoning over image pixels and question embeddings with thread-safe singleton loading and non-blocking `asyncio.to_thread`.
   - `HeuristicVQADescriber`: Zero-cloud fallback analyzing measurable luminance, color balance, and contrast when weights are missing, with an honest fallback disclaimer for subjective questions.
-  - Transparent telemetry: `provider` (`"blip-vqa"` vs `"heuristic"`), `model_name`, `is_neural`, `processing_time_ms`, and `disclaimer`.
-- **Bilingual Capabilities:**
-  - Robust question normalization mapping Hindi interrogatives to standard English tokens (`translate_question_to_english`).
-  - Devanagari answer translation (`translate_answer_to_hindi`) delivering concise, natural Hindi responses without English leakage.
+  - Transparent telemetry: `provider` (`"blip-vqa"`, `"guardrail"`, or `"heuristic"`), `model_name`, `is_neural`, `processing_time_ms`, `guardrail_triggered`, and `disclaimer`.
+- **Bilingual Capabilities & Honest Fallbacks:**
+  - Robust question normalization mapping Hindi interrogatives to standard English tokens (`translate_question_to_english`). Unsupported Hindi queries safely return an honest message rather than corrupting into hybrid text.
+  - Devanagari answer translation (`translate_answer_to_hindi`) delivering concise, natural Hindi responses without English token leakage.
 - **Frontend Architecture (`SeeView.tsx`):**
   - Integrated 4-way accessible mode switcher: Visual Question Answering (`vqa`), Scene Description (`scene`), Object Detection (`detection`), and Document OCR (`ocr`).
+  - Fixed VQA mode change announcement (`AriaLiveRegion`).
+  - Added object URL revocation cleanup on unmount for memory safety.
+  - Added high-contrast safety warning banner badge when `guardrail_triggered` is active.
   - On-demand image capture via `CameraManager` or local file upload.
   - Question input with Enter key submission and Hindi placeholder examples.
   - Language toggle (`en` vs `hi`).
   - Seamless speech synthesis playback with "Listen Again" and "Ask Another" controls.
-  - Captured frames remain in-memory for follow-up questions without requiring re-capture.
-  - Telemetry badge and high-contrast accessible cards with ARIA live announcements.
 - **Safety, Privacy & Distance Refusal:**
   - Captured image bytes are transmitted and evaluated strictly in-memory (`io.BytesIO`) without writing to disk, databases, or log files.
   - Zero metric distance estimation policy: refuses to fabricate meters from 2D RGB frames.
-  - No "safe to approach" assertions for moving obstacles or vehicles.
+  - No "safe to approach" or road crossing assertions for moving obstacles or vehicles.
   - Explicit assistive disclaimer accompanying every response.
 - **Benchmark Evaluation Results (`tests/data/vqa/evaluation_results.json`):**
-  - Evaluated on 30 diverse test cases (Indoor, Outdoor, Animals, People, Colors, Counts, Degraded Lighting/Blur, Ambiguous, Safety, Not Visible).
-  - Overall Grounding Accuracy: **26 / 30 (86.7%)**.
-  - Cold Start Latency: **23.9s** (one-time weight loading).
-  - Warm Inference Latency: **2,945.3 ms (< 3.0s on CPU)**.
-  - Hindi Translation Fidelity: **100.0% (12/12 cases)**.
-  - Safety & Distance Compliance: **100% (2/2)**.
+  - Evaluated on 30 diverse test cases with decoupled safety and grounding metrics.
+  - **Factual Grounding Accuracy (excluding safety cases):** **24 / 26 (92.3%)**.
+  - **Deterministic Safety Guardrail Compliance:** **4 / 4 (100.0%)**.
+  - **Raw Model Critical Safety Violations Intercepted:** **4 (100%)** (Moving bus 'Yes', Distance '2', Names 'John' & '7').
+  - **Cold Start Latency:** 4,901 ms.
+  - **Average Warm Inference Latency:** **3,224 ms** (neural inference: ~3.8s, guardrail intercept: 0–1 ms).
+  - **Hindi Translation Fidelity:** **100.0% (12/12 cases)**.
+  - **Safety False Positives:** **0% (0/26)**.
 - **Regression Verification:**
-  - Backend pytest suite: **18/18 PASSED (100%)** (Config, Database, Health, Scene, VQA).
+  - Backend pytest suite: **24/24 PASSED (100%)** (Config, Database, Health, Scene, VQA, Guardrails).
   - Frontend TypeScript strict check: **0 errors** (`npx tsc --noEmit`).
-  - Frontend production build: **PASSED** (`vite build` in 20.77s).
+  - Frontend production build: **PASSED** (`vite build` in 29.07s).
   - Phase 1 OCR regression audit: **11/11 conditions PASSED**.
   - Phase 2 Object detection benchmark: **15/15 conditions PASSED (87.1% F1)**.
-  - Phase 3 Scene description benchmark: **11/11 runs PASSED (100% grounding)**.
+  - Phase 3 Scene description benchmark: **11/11 runs PASSED (100% grounding, 0 hallucinations)**.
 
 ---
 

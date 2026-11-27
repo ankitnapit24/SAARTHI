@@ -140,10 +140,11 @@ export const SeeView: React.FC = () => {
     return () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       if (scenePreviewUrl) URL.revokeObjectURL(scenePreviewUrl);
+      if (vqaPreviewUrl) URL.revokeObjectURL(vqaPreviewUrl);
       OCREngine.getInstance().terminate();
       synth.stop();
     };
-  }, [previewUrl, scenePreviewUrl, synth]);
+  }, [previewUrl, scenePreviewUrl, vqaPreviewUrl, synth]);
 
   // Sync speech state
   useEffect(() => {
@@ -158,12 +159,15 @@ export const SeeView: React.FC = () => {
   const handleModeChange = (mode: SeeMode) => {
     setActiveMode(mode);
     synth.stop();
-    if (mode === 'scene') {
+    if (mode === 'vqa') {
+      stopDetection();
+      announce('Switched to Visual Question Answering mode. Capture an image or upload, then enter a question.', 'polite');
+    } else if (mode === 'scene') {
       stopDetection();
       announce('Switched to Scene Description mode.', 'polite');
     } else if (mode === 'detection') {
       announce('Switched to Real-time Object Detection mode.', 'polite');
-    } else {
+    } else if (mode === 'ocr') {
       stopDetection();
       announce('Switched to OCR and Document Reading mode.', 'polite');
     }
@@ -1237,6 +1241,16 @@ export const SeeView: React.FC = () => {
                         {vqaResult.language}
                       </span>
                     </div>
+
+                    {/* Safety Guardrail Banner if Triggered */}
+                    {vqaResult.guardrail_triggered && (
+                      <div className="p-3 bg-amber-950/40 border border-amber-600/70 rounded-xl text-xs text-amber-200 flex items-start gap-2">
+                        <Shield className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+                        <div>
+                          <strong className="text-amber-300">Assistive Safety Policy Active:</strong> This query triggers a safety boundary ({vqaResult.guardrail_triggered.replace('_', ' ')}).
+                        </div>
+                      </div>
+                    )}
 
                     {/* Speech Playback Bar */}
                     <div className="flex flex-wrap items-center gap-2 p-3 bg-neutral-950 border-2 border-neutral-800 rounded-xl">
