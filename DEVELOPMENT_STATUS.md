@@ -3,7 +3,7 @@
 ## Project Overview
 - **Application:** SAARTHI — AI-Powered Accessibility Web Application
 - **Architecture:** Modular Monolith (FastAPI Async Backend + React Vite TypeScript Frontend)
-- **Current Status:** **Phase 3 Complete — SEE Scene Description Engine Implemented & Verified**
+- **Current Status:** **Phase 4 Complete — SEE Visual Question Answering (VQA) Implemented & Verified**
 
 ---
 
@@ -92,7 +92,7 @@
   - Anonymized people counts (*"a person"*, *"two people"*) without hallucinating personal identities.
   - Zero physical distance or proximity assertions.
 - **Verification & Test Status:**
-  - Backend pytest suite: 12/12 PASSED (100%).
+  - Backend pytest suite: 18/18 PASSED (100%).
   - Frontend TypeScript strict check: 0 errors (`tsc --noEmit`).
   - Frontend production build (`vite build`): PASSED.
   - Hardware service unit tests: 5/5 PASSED.
@@ -100,8 +100,45 @@
   - Phase 2 Object detection benchmark: 15/15 conditions PASSED (Precision: 84.4%, Recall: 90.0%, F1: 87.1%).
   - Phase 3 Scene description benchmark: 11/11 runs PASSED (100% grounding, 0% distance claims, 0 unsupported objects, 3444 ms mean latency on CPU).
 
+### Phase 4: SEE — Visual Question Answering (VQA) (COMPLETED & VERIFIED)
+- **Model Architecture:** Salesforce BLIP Visual Question Answering (`Salesforce/blip-vqa-base`, ~980 MB, BSD-3-Clause) executing offline neural inference on multi-core CPU with in-memory caching and zero cloud dependencies.
+- **Dual-Provider Architecture & Transparency:**
+  - `BlipVQADescriber`: Primary local vision-language neural model performing cross-attention reasoning over image pixels and question embeddings.
+  - `HeuristicVQADescriber`: Zero-cloud fallback analyzing measurable luminance, color balance, and contrast when weights are missing, with an honest fallback disclaimer for subjective questions.
+  - Transparent telemetry: `provider` (`"blip-vqa"` vs `"heuristic"`), `model_name`, `is_neural`, `processing_time_ms`, and `disclaimer`.
+- **Bilingual Capabilities:**
+  - Robust question normalization mapping Hindi interrogatives to standard English tokens (`translate_question_to_english`).
+  - Devanagari answer translation (`translate_answer_to_hindi`) delivering concise, natural Hindi responses without English leakage.
+- **Frontend Architecture (`SeeView.tsx`):**
+  - Integrated 4-way accessible mode switcher: Visual Question Answering (`vqa`), Scene Description (`scene`), Object Detection (`detection`), and Document OCR (`ocr`).
+  - On-demand image capture via `CameraManager` or local file upload.
+  - Question input with Enter key submission and Hindi placeholder examples.
+  - Language toggle (`en` vs `hi`).
+  - Seamless speech synthesis playback with "Listen Again" and "Ask Another" controls.
+  - Captured frames remain in-memory for follow-up questions without requiring re-capture.
+  - Telemetry badge and high-contrast accessible cards with ARIA live announcements.
+- **Safety, Privacy & Distance Refusal:**
+  - Captured image bytes are transmitted and evaluated strictly in-memory (`io.BytesIO`) without writing to disk, databases, or log files.
+  - Zero metric distance estimation policy: refuses to fabricate meters from 2D RGB frames.
+  - No "safe to approach" assertions for moving obstacles or vehicles.
+  - Explicit assistive disclaimer accompanying every response.
+- **Benchmark Evaluation Results (`tests/data/vqa/evaluation_results.json`):**
+  - Evaluated on 30 diverse test cases (Indoor, Outdoor, Animals, People, Colors, Counts, Degraded Lighting/Blur, Ambiguous, Safety, Not Visible).
+  - Overall Grounding Accuracy: **26 / 30 (86.7%)**.
+  - Cold Start Latency: **23.9s** (one-time weight loading).
+  - Warm Inference Latency: **2,945.3 ms (< 3.0s on CPU)**.
+  - Hindi Translation Fidelity: **100.0% (12/12 cases)**.
+  - Safety & Distance Compliance: **100% (2/2)**.
+- **Regression Verification:**
+  - Backend pytest suite: **18/18 PASSED (100%)** (Config, Database, Health, Scene, VQA).
+  - Frontend TypeScript strict check: **0 errors** (`npx tsc --noEmit`).
+  - Frontend production build: **PASSED** (`vite build` in 20.77s).
+  - Phase 1 OCR regression audit: **11/11 conditions PASSED**.
+  - Phase 2 Object detection benchmark: **15/15 conditions PASSED (87.1% F1)**.
+  - Phase 3 Scene description benchmark: **11/11 runs PASSED (100% grounding)**.
+
 ---
 
 ## Next Steps
-- Await user review and formal approval for Phase 3.
-- Prepare Phase 4: SEE — Visual Question Answering (VQA).
+- Await user review and formal approval for Phase 4.
+- Do NOT begin Phase 5 (EXPRESS / SPEAK / Chotuu) until Phase 4 is explicitly approved.

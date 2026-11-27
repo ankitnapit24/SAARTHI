@@ -45,6 +45,19 @@ export interface SceneDescriptionData {
   disclaimer: string;
 }
 
+export interface VQAData {
+  answer: string;
+  original_question: string;
+  language: string;
+  provider: 'blip-vqa' | 'heuristic';
+  model_name: string;
+  is_neural: boolean;
+  confidence?: number | null;
+  processing_time_ms: number;
+  disclaimer: string;
+  fallback_reason?: string | null;
+}
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 export class APIClient {
@@ -149,7 +162,59 @@ export class APIClient {
         data: null,
         error: {
           code: 'NETWORK_ERROR',
-          message: `Unable to connect to SAARTHI scene description service at ${url}. ${errorMessage}`,
+          message: `Unable to connect to SAARTHI Scene Description service at ${url}. ${errorMessage}`,
+        },
+        timestamp: new Date().toISOString(),
+      };
+    }
+  }
+
+  /**
+   * Submit an image and question to the VQA service (Phase 4).
+   * Transmitted strictly in-memory and never stored on disk.
+   */
+  public static async answerQuestion(
+    imageBlob: Blob,
+    question: string,
+    language: 'en' | 'hi' = 'en'
+  ): Promise<APIResponse<VQAData>> {
+    const url = `${this.baseUrl}/see/answer-question`;
+    const formData = new FormData();
+    formData.append('file', imageBlob, 'capture.jpg');
+    formData.append('question', question);
+    formData.append('language', language);
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          Accept: 'application/json',
+        },
+      });
+
+      const json: APIResponse<VQAData> = await response.json();
+      if (!response.ok && json.success) {
+        return {
+          success: false,
+          data: null,
+          error: {
+            code: `HTTP_${response.status}`,
+            message: response.statusText || 'VQA processing failed',
+          },
+          timestamp: new Date().toISOString(),
+        };
+      }
+
+      return json;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Unknown network error';
+      return {
+        success: false,
+        data: null,
+        error: {
+          code: 'NETWORK_ERROR',
+          message: `Unable to connect to SAARTHI VQA service at ${url}. ${errorMessage}`,
         },
         timestamp: new Date().toISOString(),
       };

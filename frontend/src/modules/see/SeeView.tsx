@@ -27,6 +27,9 @@ import {
   Compass,
   Lock,
   RefreshCw,
+  HelpCircle,
+  MessageSquare,
+  Send,
 } from 'lucide-react';
 import { useCamera } from '@/core/camera/useCamera';
 import { Button } from '@/components/ui/Button';
@@ -40,9 +43,9 @@ import { SpeechSynthesizer } from '@/core/speech/SpeechSynthesizer';
 import { useDetector } from '@/core/detector/useDetector';
 import { DetectedObject } from '@/core/detector/types';
 import { BoundingBoxOverlay } from './components/BoundingBoxOverlay';
-import { APIClient, SceneDescriptionData } from '@/core/api/client';
+import { APIClient, SceneDescriptionData, VQAData } from '@/core/api/client';
 
-type SeeMode = 'scene' | 'detection' | 'ocr';
+type SeeMode = 'vqa' | 'scene' | 'detection' | 'ocr';
 
 export const SeeView: React.FC = () => {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -82,6 +85,18 @@ export const SeeView: React.FC = () => {
   const [isDescribing, setIsDescribing] = useState<boolean>(false);
   const [sceneResult, setSceneResult] = useState<SceneDescriptionData | null>(null);
   const [sceneError, setSceneError] = useState<string | null>(null);
+
+  // ----------------------------------------------------
+  // Phase 4: Visual Question Answering (VQA) States
+  // ----------------------------------------------------
+  const [vqaImageBlob, setVqaImageBlob] = useState<Blob | null>(null);
+  const [vqaPreviewUrl, setVqaPreviewUrl] = useState<string | null>(null);
+  const [vqaQuestion, setVqaQuestion] = useState<string>('');
+  const [vqaLanguage, setVqaLanguage] = useState<'en' | 'hi'>('en');
+  const [isAnsweringVQA, setIsAnsweringVQA] = useState<boolean>(false);
+  const [vqaResult, setVqaResult] = useState<VQAData | null>(null);
+  const [vqaError, setVqaError] = useState<string | null>(null);
+  const vqaFileInputRef = useRef<HTMLInputElement>(null);
 
   // ----------------------------------------------------
   // Phase 2: Object Detection Hook & Config
@@ -285,8 +300,113 @@ export const SeeView: React.FC = () => {
   };
 
   // ----------------------------------------------------
-  // Phase 2: Object Detection Handlers
+  // Phase 4: VQA Handlers
   // ----------------------------------------------------
+  const handleAnswerQuestion = async (imageToAsk?: Blob) => {
+    const targetBlob = imageToAsk || vqaImageBlob;
+    if (!targetBlob) {
+      setVqaError('Please capture or upload an image first.');
+      announce('Error: Please capture or upload an image first.', 'assertive');
+      return;
+    }
+
+    if (!vqaQuestion.trim()) {
+      setVqaError('Please enter a question to ask about the image.');
+      announce('Error: Please enter a question to ask.', 'assertive');
+      return;
+    }
+
+    try {
+      setIsAnsweringVQA(true);
+      setVqaError(null);
+      announce('Analyzing image and answering your question...', 'polite');
+
+      const response = await APIClient.answerQuestion(targetBlob, vqaQuestion.trim(), vqaLanguage);
+      if (response.success && response.data) {
+        setVqaResult(response.data);
+        announce(`Answer: ${response.data.answer}`, 'polite');
+        synth.speak(
+          response.data.answer,
+          'normal',
+          response.data.language === 'hi' ? 'hi-IN' : 'en-US'
+        );
+      } else {
+        const errorMsg = response.error?.message || 'Failed to answer question';
+        setVqaError(errorMsg);
+        announce(`VQA error: ${errorMsg}`, 'assertive');
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Network error during VQA';
+      setVqaError(msg);
+      announce(`Error: ${msg}`, 'assertive');
+    } finally {
+      setIsAnsweringVQA(false);
+    }
+  };
+
+  const handleCaptureForVQA = async () => {
+    if (!videoRef.current) return;
+    try {
+      setVqaError(null);
+      const blob = await captureBlob(videoRef.current);
+      if (!blob) throw new Error('Failed to capture frame from viewfinder.');
+      if (vqaPreviewUrl) URL.revokeObjectURL(vqaPreviewUrl);
+      const url = URL.createObjectURL(blob);
+      setVqaImageBlob(blob);
+      setVqaPreviewUrl(url);
+      setVqaResult(null);
+      announce('Image frame captured. Ready for your question.', 'polite');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to capture frame';
+      setVqaError(msg);
+      announce(`Capture error: ${msg}`, 'assertive');
+    }
+  };
+
+  const handleFileUploadForVQA = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setVqaError('Please upload a valid image file (PNG, JPEG, WebP).');
+      announce('Error: Selected file is not an image.', 'assertive');
+      return;
+    }
+
+    setVqaError(null);
+    if (vqaPreviewUrl) URL.revokeObjectURL(vqaPreviewUrl);
+    const url = URL.createObjectURL(file);
+    setVqaImageBlob(file);
+    setVqaPreviewUrl(url);
+    setVqaResult(null);
+    announce(`Image "${file.name}" loaded for Visual Question Answering.`, 'polite');
+  };
+
+  const handleResetVQA = () => {
+    if (vqaPreviewUrl) URL.revokeObjectURL(vqaPreviewUrl);
+    setVqaImageBlob(null);
+    setVqaPreviewUrl(null);
+    setVqaQuestion('');
+    setVqaResult(null);
+    setVqaError(null);
+    synth.stop();
+    announce('VQA workspace reset.', 'polite');
+  };
+
+  const handleReadVQAAloud = () => {
+    if (!vqaResult?.answer) return;
+    if (speechState.paused) {
+      synth.resume();
+      announce('Resumed answer playback.', 'polite');
+    } else {
+      synth.speak(
+        vqaResult.answer,
+        'normal',
+        vqaResult.language === 'hi' ? 'hi-IN' : 'en-US'
+      );
+      announce('Reading answer aloud.', 'polite');
+    }
+  };
   const handleToggleDetection = () => {
     if (isDetecting) {
       stopDetection();
@@ -450,20 +570,33 @@ export const SeeView: React.FC = () => {
               <span>SEE Module</span>
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-black tracking-wider bg-yellow-400/20 text-yellow-300 border border-yellow-400/40 uppercase">
-              Phase 1, 2 & 3 Active
+              Phase 1, 2, 3 & 4 Active
             </span>
           </div>
           <p className="text-neutral-400 text-sm mt-1">
-            Scene Description, Real-time Object Detection, and OCR Document Reading for blind and low-vision accessibility.
+            Visual Question Answering (VQA), Scene Description, Real-time Object Detection, and OCR Document Reading.
           </p>
         </div>
 
-        {/* 3-Mode Feature Selector Tabs */}
+        {/* 4-Mode Feature Selector Tabs */}
         <div
           role="tablist"
           aria-label="SEE feature modes"
-          className="inline-flex p-1 bg-neutral-900 border-2 border-neutral-700 rounded-xl"
+          className="inline-flex p-1 bg-neutral-900 border-2 border-neutral-700 rounded-xl flex-wrap sm:flex-nowrap"
         >
+          <button
+            role="tab"
+            aria-selected={activeMode === 'vqa'}
+            onClick={() => handleModeChange('vqa')}
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg font-bold text-sm transition-all ${
+              activeMode === 'vqa'
+                ? 'bg-yellow-400 text-black shadow-md'
+                : 'text-neutral-300 hover:text-white hover:bg-neutral-800'
+            }`}
+          >
+            <HelpCircle className="w-4 h-4" aria-hidden="true" />
+            <span>Visual QA</span>
+          </button>
           <button
             role="tab"
             aria-selected={activeMode === 'scene'}
@@ -512,7 +645,9 @@ export const SeeView: React.FC = () => {
         <div className="lg:col-span-7 space-y-4">
           <Card
             title={
-              activeMode === 'scene'
+              activeMode === 'vqa'
+                ? 'Camera Viewfinder & VQA Capture'
+                : activeMode === 'scene'
                 ? 'Camera Viewfinder & Scene Capture'
                 : activeMode === 'detection'
                 ? 'Live Camera & Detection Feed'
@@ -611,7 +746,21 @@ export const SeeView: React.FC = () => {
                 )}
 
                 {/* Action Buttons based on Active Mode */}
-                {activeMode === 'scene' ? (
+                {activeMode === 'vqa' ? (
+                  <div className="flex items-center gap-2 ml-auto">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={handleCaptureForVQA}
+                      disabled={!isCameraActive || isAnsweringVQA}
+                      className="font-bold shadow-md"
+                      aria-label="Capture frame to ask question"
+                    >
+                      <Camera className="w-4 h-4 mr-2" aria-hidden="true" />
+                      Capture Frame
+                    </Button>
+                  </div>
+                ) : activeMode === 'scene' ? (
                   <div className="flex items-center gap-2 ml-auto">
                     <Button
                       variant="primary"
@@ -690,11 +839,81 @@ export const SeeView: React.FC = () => {
               {cameraError && <ErrorMessage message={`Camera error: ${cameraError.message}`} />}
               {detectorError && <ErrorMessage message={`Detector error: ${detectorError}`} />}
               {sceneError && <ErrorMessage message={`Scene description error: ${sceneError}`} />}
+              {vqaError && <ErrorMessage message={`VQA error: ${vqaError}`} />}
             </div>
           </Card>
 
-          {/* MODE SPECIFIC BOTTOM SECTION: Scene Parameters, Detection Slider, or OCR Config */}
-          {activeMode === 'scene' ? (
+          {/* MODE SPECIFIC BOTTOM SECTION: VQA, Scene, Detection, or OCR */}
+          {activeMode === 'vqa' ? (
+            <Card
+              title="Visual Question Answering & Image Input"
+              headerAction={<HelpCircle className="w-5 h-5 text-neutral-400" />}
+            >
+              <div className="space-y-4">
+                {/* Language Selector for VQA */}
+                <div className="space-y-2">
+                  <label className="text-sm font-bold text-neutral-300 flex items-center gap-2">
+                    <Globe className="w-4 h-4 text-yellow-400" />
+                    Language / भाषा
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setVqaLanguage('en')}
+                      className={`p-2.5 rounded-xl border-2 text-sm font-bold transition-all ${
+                        vqaLanguage === 'en'
+                          ? 'bg-yellow-400 text-black border-yellow-400'
+                          : 'bg-neutral-900 text-neutral-300 border-neutral-700 hover:border-neutral-500'
+                      }`}
+                    >
+                      English
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVqaLanguage('hi')}
+                      className={`p-2.5 rounded-xl border-2 text-sm font-bold transition-all ${
+                        vqaLanguage === 'hi'
+                          ? 'bg-yellow-400 text-black border-yellow-400'
+                          : 'bg-neutral-900 text-neutral-300 border-neutral-700 hover:border-neutral-500'
+                      }`}
+                    >
+                      Hindi (हिंदी)
+                    </button>
+                  </div>
+                </div>
+
+                {/* Upload Image for VQA */}
+                <div className="pt-2 border-t border-neutral-800 flex items-center gap-3">
+                  <input
+                    ref={vqaFileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileUploadForVQA}
+                    className="hidden"
+                    id="vqa-file-upload"
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => vqaFileInputRef.current?.click()}
+                    disabled={isAnsweringVQA}
+                  >
+                    <Upload className="w-4 h-4 mr-2" />
+                    Upload Image
+                  </Button>
+                  <span className="text-xs text-neutral-500">Supports PNG, JPEG, WebP</span>
+                </div>
+
+                {/* Privacy & In-Memory Disclosure */}
+                <div className="p-3 bg-neutral-950 border border-neutral-800 rounded-xl flex items-start gap-2.5 text-xs text-neutral-400">
+                  <Lock className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                  <p>
+                    <strong>Privacy Notice:</strong> Images analyzed for VQA are processed strictly in RAM and are <strong>never written to disk</strong>.
+                  </p>
+                </div>
+              </div>
+            </Card>
+          ) : activeMode === 'scene' ? (
             <Card
               title="Scene Configuration & Privacy"
               headerAction={<Compass className="w-5 h-5 text-neutral-400" />}
@@ -907,9 +1126,173 @@ export const SeeView: React.FC = () => {
           )}
         </div>
 
-        {/* Right Column: Output Card (Scene Description, Detection Telemetry, or OCR Text) (5 Cols) */}
+        {/* Right Column: Output Card (VQA, Scene, Detection, or OCR) (5 Cols) */}
         <div className="lg:col-span-5 space-y-4">
-          {activeMode === 'scene' ? (
+          {activeMode === 'vqa' ? (
+            /* Visual Question Answering Output Card */
+            <Card
+              title="Visual Question Answering"
+              headerAction={
+                vqaResult && (
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider border ${
+                        vqaResult.is_neural
+                          ? 'bg-emerald-950 text-emerald-300 border-emerald-500'
+                          : 'bg-amber-950 text-amber-300 border-amber-500'
+                      }`}
+                    >
+                      {vqaResult.is_neural ? 'Neural VQA' : 'Fallback'}
+                    </span>
+                    <StatusBadge status="online" label="ACTIVE" />
+                  </div>
+                )
+              }
+            >
+              <div className="space-y-4">
+                {/* Captured / Uploaded Image Preview Thumbnail for VQA */}
+                {vqaPreviewUrl && (
+                  <div className="relative rounded-xl overflow-hidden border-2 border-neutral-800 bg-black max-h-[180px] flex items-center justify-center">
+                    <img
+                      src={vqaPreviewUrl}
+                      alt="Captured VQA image preview"
+                      className="max-h-[180px] w-auto object-contain"
+                    />
+                    <div className="absolute top-2 right-2 flex gap-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleResetVQA}
+                        disabled={isAnsweringVQA}
+                        aria-label="Discard image and reset"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Question Input Form */}
+                <div className="space-y-2">
+                  <label htmlFor="vqa-question-input" className="text-xs font-bold text-neutral-300 uppercase tracking-wider block">
+                    Ask a Question about this Image:
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="vqa-question-input"
+                      type="text"
+                      value={vqaQuestion}
+                      onChange={(e) => setVqaQuestion(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !isAnsweringVQA) {
+                          handleAnswerQuestion();
+                        }
+                      }}
+                      placeholder={vqaLanguage === 'hi' ? 'उदा. तस्वीर में क्या दिखाई दे रहा है?' : 'e.g. What is behind the person?'}
+                      disabled={isAnsweringVQA}
+                      className="flex-1 bg-black border-2 border-neutral-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
+                    />
+                    <Button
+                      variant="primary"
+                      onClick={() => handleAnswerQuestion()}
+                      disabled={isAnsweringVQA || !vqaQuestion.trim() || !vqaImageBlob}
+                      aria-label="Submit question to VQA model"
+                      className="font-bold flex items-center gap-1.5"
+                    >
+                      {isAnsweringVQA ? (
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Send className="w-4 h-4" />
+                      )}
+                      <span>Ask</span>
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Processing State */}
+                {isAnsweringVQA && (
+                  <div className="p-8 bg-neutral-950 border-2 border-neutral-800 rounded-xl flex flex-col items-center justify-center text-center space-y-3">
+                    <div className="w-10 h-10 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin" />
+                    <p className="text-base font-bold text-white">Answering Question...</p>
+                    <p className="text-xs text-neutral-400">Executing vision-language cross-attention over image pixels...</p>
+                  </div>
+                )}
+
+                {/* VQA Answer Output */}
+                {vqaResult && !isAnsweringVQA && (
+                  <div className="space-y-4">
+                    {/* Telemetry Header */}
+                    <div className="flex items-center justify-between text-xs text-neutral-400 border-b border-neutral-800 pb-2">
+                      <div className="flex items-center gap-3">
+                        <span className="flex items-center gap-1 font-mono">
+                          <Clock className="w-3.5 h-3.5 text-neutral-500" />
+                          <span>{vqaResult.processing_time_ms} ms</span>
+                        </span>
+                        <span className="text-neutral-500">|</span>
+                        <span className="font-mono text-neutral-300">
+                          {vqaResult.model_name}
+                        </span>
+                      </div>
+                      <span className="text-xs uppercase px-2 py-0.5 rounded bg-neutral-900 border border-neutral-700 font-bold text-yellow-400">
+                        {vqaResult.language}
+                      </span>
+                    </div>
+
+                    {/* Speech Playback Bar */}
+                    <div className="flex flex-wrap items-center gap-2 p-3 bg-neutral-950 border-2 border-neutral-800 rounded-xl">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={handleReadVQAAloud}
+                        className="flex items-center gap-1.5 font-bold"
+                        aria-label="Listen to answer aloud"
+                      >
+                        <Play className="w-4 h-4" aria-hidden="true" />
+                        <span>Listen Again</span>
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setVqaQuestion('');
+                          announce('Question cleared. Enter another question for this image.', 'polite');
+                        }}
+                        aria-label="Ask another question about this image"
+                      >
+                        <MessageSquare className="w-4 h-4 mr-1.5" />
+                        <span>Ask Another</span>
+                      </Button>
+                    </div>
+
+                    {/* Answer Display */}
+                    <div className="p-4 bg-neutral-900 border-2 border-neutral-700 rounded-xl space-y-2">
+                      <p className="text-xs font-semibold text-neutral-400">
+                        <strong>Q:</strong> {vqaResult.original_question}
+                      </p>
+                      <div
+                        tabIndex={0}
+                        className="p-4 bg-black border-2 border-yellow-400/60 rounded-xl text-yellow-300 font-bold text-xl leading-relaxed select-text"
+                        aria-label="VQA answer"
+                      >
+                        {vqaResult.answer}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Idle Prompt */}
+                {!vqaResult && !isAnsweringVQA && (
+                  <div className="p-8 bg-neutral-950 border-2 border-neutral-800 rounded-xl flex flex-col items-center justify-center text-center text-neutral-400 min-h-[220px] gap-3">
+                    <HelpCircle className="w-14 h-14 text-neutral-700" aria-hidden="true" />
+                    <p className="text-base font-bold text-neutral-300">No Question Asked Yet</p>
+                    <p className="text-xs text-neutral-500 max-w-sm">
+                      Capture a frame or upload an image, type a question, and click Ask to receive an image-grounded response.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </Card>
+          ) : activeMode === 'scene' ? (
             /* Scene Description Result Card */
             <Card
               title="Scene Description"

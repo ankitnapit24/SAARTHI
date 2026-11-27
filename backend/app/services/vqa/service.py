@@ -1,0 +1,76 @@
+"""Master Visual Question Answering Service coordinating provider dispatch and image validation."""
+
+import io
+import time
+import logging
+from typing import Optional
+from PIL import Image, UnidentifiedImageError
+
+from app.schemas.vqa import VQAData
+from app.services.vqa.base import BaseVQADescriber
+from app.services.vqa.blip_vqa import BlipVQADescriber
+from app.services.vqa.heuristic_vqa import HeuristicVQADescriber
+
+logger = logging.getLogger("saarthi.vqa.service")
+
+
+class VQAService:
+    """Coordinates Visual Question Answering inference with zero-cloud fallback."""
+
+    _instance: Optional["VQAService"] = None
+
+    def __init__(self):
+        self._heuristic_vqa = HeuristicVQADescriber()
+        self._blip_vqa = BlipVQADescriber()
+
+    @classmethod
+    def get_instance(cls) -> "VQAService":
+        if cls._instance is None:
+            cls._instance = VQAService()
+        return cls._instance
+
+    def _select_provider(self) -> BaseVQADescriber:
+        """Choose the optimal available provider based on local weights and environment."""
+        if self._blip_vqa.is_available() and self._blip_vqa.is_cached_locally():
+            return self._blip_vqa
+        return self._heuristic_vqa
+
+    async def answer_image_question(
+        self,
+        image_bytes: bytes,
+        question: str,
+        language: str = "en"
+    ) -> VQAData:
+        """Validate uploaded image bytes in-memory and execute question answering."""
+        if not image_bytes or len(image_bytes) == 0:
+            raise ValueError("Empty image data provided.")
+
+        if len(image_bytes) > 10 * 1024 * 1024:
+            raise ValueError("Image file size exceeds maximum permitted limit (10 MB).")
+
+        clean_q = question.strip() if question else ""
+        if not clean_q:
+            raise ValueError("Question cannot be empty.")
+
+        if len(clean_q) > 300:
+            raise ValueError("Question exceeds maximum length of 300 characters.")
+
+        try:
+            # Strictly in-memory image validation - NEVER writes to disk
+            img = Image.open(io.BytesIO(image_bytes))
+            img.verify()
+            img = Image.open(io.BytesIO(image_bytes))
+        except (UnidentifiedImageError, Exception) as exc:
+            raise ValueError(f"Invalid or corrupted image format: {str(exc)}")
+
+        # Dimension clamp to prevent memory or CPU exhaustion
+        max_dim = 2048
+        if img.width > max_dim or img.height > max_dim:
+            img.thumbnail((max_dim, max_dim), Image.Resampling.BILINEAR)
+
+        provider = self._select_provider()
+        try:
+            return await provider.answer_question(img, question=clean_q, language=language)
+        except Exception as exc:
+            logger.warning(f"Primary VQA provider failed: {exc}. Falling back to HeuristicVQADescriber.")
+            return await self._heuristic_vqa.answer_question(img, question=clean_q, language=language)
