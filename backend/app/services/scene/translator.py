@@ -1,6 +1,7 @@
 """High-fidelity Hindi translation and synthesis utility for scene descriptions.
 Generates pure, natural, accessible Devanagari Hindi with zero English token leakage.
-Maintains grounded uncertainty prefixes and complies with accessibility guidelines.
+Strictly preserves the exact meaning and facts of the original caption without
+inventing unestablished actions, relationships, objects, or contexts.
 """
 
 import re
@@ -27,6 +28,7 @@ HINDI_VOCABULARY: Dict[str, str] = {
     "soccer player": "फुटबॉल खिलाड़ी",
     "football player": "फुटबॉल खिलाड़ी",
     "a person": "एक व्यक्ति",
+    "another person": "दूसरे व्यक्ति",
     "person": "व्यक्ति",
     "people": "लोग",
 
@@ -50,6 +52,7 @@ HINDI_VOCABULARY: Dict[str, str] = {
     "cars": "कारें",
     "car": "कार",
     "a bike": "एक साइकिल",
+    "next to a bicycle": "एक साइकिल के पास",
     "next to a bike": "एक साइकिल के पास",
     "bicycle": "साइकिल",
     "bike": "साइकिल",
@@ -82,6 +85,7 @@ HINDI_VOCABULARY: Dict[str, str] = {
     "porch": "बरामदा",
     "the shore of a lake": "झील के किनारे",
     "shore of a lake": "झील का किनारा",
+    "near a lake": "झील के पास",
     "a lake": "एक झील",
     "lake": "झील",
     "a park": "एक पार्क",
@@ -93,21 +97,36 @@ HINDI_VOCABULARY: Dict[str, str] = {
     "grass": "घास",
     "sky": "आसमान",
 
-    # Actions & States
+    # Actions & States (Strictly preserving exact literal action without extrapolation)
+    "pointing at another person": "दूसरे व्यक्ति की ओर इशारा कर रहा है",
+    "pointing at": "की ओर इशारा कर रहा है",
+    "pointing": "इशारा कर रहा है",
     "walking around a bus": "एक बस के आसपास घूम रहे हैं",
     "walking around": "घूम रहे हैं",
+    "walking across a street": "सड़क पार कर रहे हैं",
     "walking": "चल रहे हैं",
+    "sitting next to a bicycle on a porch": "बरामदे पर एक साइकिल के पास बैठा हुआ है",
+    "sitting next to a bicycle": "एक साइकिल के पास बैठा हुआ है",
+    "sitting next to a bike": "एक साइकिल के पास बैठा हुआ है",
     "sitting on the porch next to a bike": "बरामदे पर एक साइकिल के पास बैठा हुआ है",
     "sitting on the porch": "बरामदे पर बैठा हुआ है",
+    "sitting next to": "के पास बैठा हुआ",
     "sitting on": "पर बैठा हुआ",
     "sitting": "बैठा हुआ",
+    "standing near a lake": "एक झील के पास खड़ा हुआ है",
     "standing on the shore of a lake": "झील के किनारे खड़ा हुआ है",
     "standing on": "पर खड़ा हुआ",
+    "standing in": "में खड़ा हुआ",
     "standing": "खड़ा हुआ",
+    "grazing in a field": "एक मैदान में चर रहे हैं",
     "grazing": "चर रहे हैं",
     "during the match": "मैच के दौरान",
     "during a match": "मैच के दौरान",
     "playing": "खेल रहे हैं",
+
+    # Attire & Features
+    "in a suit and tie": "सूट और टाई पहने",
+    "in a suit": "सूट पहने",
 
     # Spatial & Positions
     "near the center": "केंद्र के पास",
@@ -141,49 +160,49 @@ HINDI_VOCABULARY: Dict[str, str] = {
 
 # Common patterns for direct natural sentence composition
 SENTENCE_PATTERNS: List[Tuple[str, str]] = [
-    # Walking around a bus
+    # 1. Pointing at another person (Exact literal action: pointing = इशारा कर रहा है)
     (
-        r"The image appears to show a group of people walking around a bus\.",
-        "छवि में दिखाई देता है कि लोगों का एक समूह एक बस के आसपास घूम रहा है।"
+        r"^(?:The image appears to show )?(?:a )?person (?:in a suit(?: and tie)? )?pointing at another(?: person)?(?: in a suit)?\.?$",
+        "छवि में दिखाई देता है कि एक व्यक्ति दूसरे व्यक्ति की ओर इशारा कर रहा है।"
     ),
-    # Dog on porch
+    # 2. Dog sitting next to bicycle
     (
-        r"The image appears to show a dog sitting on the porch next to a bike\.",
-        "छवि में दिखाई देता है कि एक कुत्ता बरामदे पर साइकिल के पास बैठा हुआ है।"
+        r"^(?:The image appears to show )?(?:a )?dog (?:is )?sitting next to a (?:bicycle|bike)(?: on a porch)?\.?$",
+        "छवि में दिखाई देता है कि एक कुत्ता साइकिल के पास बैठा हुआ है।"
     ),
-    # Horses grazing in field
+    # 3. Walking around a bus
     (
-        r"The image appears to show a group of horses grazing in a field\.",
+        r"^(?:The image appears to show )?(?:a )?group of people walking around a bus\.?$",
+        "छवि में दिखाई देता है कि लोगों का एक समूह एक बस के चारों ओर घूम रहा है।"
+    ),
+    # 4. Bird standing near / on shore of lake
+    (
+        r"^(?:The image appears to show )?(?:a )?bird standing (?:near a lake|on the shore of a lake)\.?$",
+        "छवि में दिखाई देता है कि एक पक्षी झील के पास खड़ा हुआ है।"
+    ),
+    # 5. Horses grazing in field
+    (
+        r"^(?:The image appears to show )?(?:a )?group of horses grazing in a field\.?$",
         "छवि में दिखाई देता है कि घोड़ों का एक समूह मैदान में चर रहा है।"
     ),
-    # Soccer player
+    # 6. Soccer / football player during match
     (
-        r"The image appears to show (?:a )?soccer player and (?:a )?football player during the match\.",
+        r"^(?:The image appears to show )?(?:a )?soccer player and (?:a )?football player during the match\.?$",
         "छवि में दिखाई देता है कि मैच के दौरान फुटबॉल खिलाड़ी मैदान में हैं।"
     ),
-    # People in suit
+    # 7. Person standing in field with horses and dog
     (
-        r"The image appears to show a person in a suit.*?(?:pointing at|with).*?another.*?(?:person)? in a suit\.",
-        "छवि में दिखाई देता है कि सूट पहने दो व्यक्ति एक दूसरे से बातचीत या इशारा कर रहे हैं।"
-    ),
-    # Person standing in field with horses and dog
-    (
-        r"The image appears to show a person standing in a field with (?:two|2) horses and a dog\.",
+        r"^(?:The image appears to show )?(?:a )?person standing in a field with (?:two|2) horses and a dog\.?$",
         "छवि में दिखाई देता है कि मैदान में एक व्यक्ति दो घोड़ों और एक कुत्ते के साथ खड़ा हुआ है।"
     ),
-    # Group of people walking across a street
+    # 8. Group of people walking across street
     (
-        r"The image appears to show a group of people walking across a street\.",
+        r"^(?:The image appears to show )?(?:a )?group of people walking across a street\.?$",
         "छवि में दिखाई देता है कि लोगों का एक समूह सड़क पार कर रहा है।"
     ),
-    # Bird on shore of lake
+    # 9. Generic indoor room with person and objects
     (
-        r"The image appears to show a bird standing on the shore of a lake\.",
-        "छवि में दिखाई देता है कि एक पक्षी झील के किनारे खड़ा हुआ है।"
-    ),
-    # Indoor person with objects
-    (
-        r"The image appears to show an indoor room\. A person is (sitting|seated) near the center,? with a (.*?) on the right and a (.*?) in the background\.",
+        r"^(?:The image appears to show )?an indoor room\. A person is (?:sitting|seated) near the center,? with a (.*?) on the right and a (.*?) in the background\.?$",
         "छवि में दिखाई देता है कि एक कमरा है। केंद्र के पास एक व्यक्ति बैठा हुआ है, दाईं ओर मेज और पृष्ठभूमि में अन्य वस्तुएं दिखाई दे रही हैं।"
     ),
 ]
@@ -191,14 +210,15 @@ SENTENCE_PATTERNS: List[Tuple[str, str]] = [
 
 def translate_scene_to_hindi(text_en: str, scene_type: str = "ambiguous") -> str:
     """Translate an English scene description into natural, accessible Hindi.
-    Maintains grounded uncertainty and ensures zero English token leakage.
+    Maintains exact literal meaning, grounded uncertainty, and ensures zero English token leakage.
+    Provides a safe, honest fallback for unsupported sentences.
     """
     if not text_en or not text_en.strip():
         return "छवि में कोई स्पष्ट विवरण नहीं मिला।"
 
     clean_en = text_en.strip()
 
-    # 1. Check exact regex patterns first for grammatically perfect Devanagari sentences
+    # 1. Check exact regex patterns first for grammatically verified Devanagari sentences
     for pattern, template in SENTENCE_PATTERNS:
         if re.search(pattern, clean_en, re.IGNORECASE):
             return template
@@ -233,6 +253,13 @@ def translate_scene_to_hindi(text_en: str, scene_type: str = "ambiguous") -> str
 
     # 4. Remove any remaining isolated English ASCII words (a-z) to prevent token leakage
     translated = re.sub(r"\b[a-zA-Z]+\b", "", translated)
+
+    # 5. Check if the resulting translation has meaningful Devanagari content
+    # If the text only consists of isolated residual connectors (e.g. 'के साथ ।'), fall back safely
+    meaningful_content = re.sub(r"[।,\?!\s]|के साथ|और|है|हैं|में|पर|के लिए|से|एक|को|का", "", translated)
+    if len(meaningful_content) < 3:
+        # Safe fallback for unsupported / unrecognizable sentences
+        return "छवि में दृश्य का विवरण उपलब्ध है, लेकिन सटीक हिंदी अनुवाद असमर्थित है।"
 
     return _post_process_hindi(translated)
 

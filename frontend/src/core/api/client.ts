@@ -31,7 +31,7 @@ export interface HealthStatusData {
 export interface SceneDescriptionData {
   description: string;
   language: string;
-  confidence: number;
+  confidence?: number | null;
   scene_type: 'indoor' | 'outdoor' | 'ambiguous';
   objects_detected: string[];
   people_count?: number | null;

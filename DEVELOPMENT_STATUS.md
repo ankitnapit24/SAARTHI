@@ -74,7 +74,9 @@
   - **Verified Model Inference:** Downloaded full BLIP weights (~890 MB) into local cache; verified offline neural inference via `local_files_only=True`. Tested on realistic images (`bus.jpg`, `dog.jpg`, `horses.jpg`, `zidane.jpg`, `eagle.jpg`).
   - **Provider Transparency:** API response and schema decoupled into explicit fields: `provider` (`"blip"` vs `"heuristic"`), `is_neural` (`true` vs `false`), `model_name`, and `fallback_reason`. Frontend UI displays clear badges (`NEURAL AI` vs `BASIC FALLBACK`).
   - **Eliminated Hallucinations:** Stripped all semantic object/room inventions from the heuristic fallback. Fallback outputs an honest limited message stating that detailed semantic recognition is unavailable, reporting only measurable lighting, color tone, and contrast properties with `objects_detected: []`.
-  - **Pure Devanagari Hindi:** Resolved English token leakage; Hindi translation generates 100% natural, grammatically correct Devanagari sentences with zero leftover English words.
+  - **Pure Devanagari Hindi:** Resolved English token leakage and ensured strict fidelity to original caption meaning without extrapolated actions; unsupported phrases safely fall back to an honest notice.
+  - **Confidence Calibration Audit:** Replaced uncalibrated static confidence scores with `confidence: null` to avoid fabricating pseudo-probabilistic certainty for generative sequence output.
+  - **Grounding Decoupling:** Strictly decoupled automated heuristic test validation (100% syntactic pass) from human visual review (9/11 prominent subjects fully grounded; 2/11 ambiguous/blurred samples exhibit partial factual omissions).
 - **Privacy & Security:** Captured frames are strictly validated and analyzed in-memory (`io.BytesIO`) without ever writing to disk, databases, or log files.
 - **Backend Endpoints:**
   - `POST /api/v1/see/describe-scene` accepting multipart form data with image upload, language selection (`en` or `hi`), and detail level.

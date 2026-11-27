@@ -134,7 +134,7 @@ class BlipSceneDescriber(BaseSceneDescriber):
         return SceneDescriptionData(
             description=final_description,
             language=language,
-            confidence=0.88,
+            confidence=None,  # Uncalibrated for autoregressive generative beam search
             scene_type=scene_type,
             objects_detected=detected_objects,
             people_count=people_count,

@@ -22,12 +22,12 @@ class SceneDescriptionData(BaseModel):
         description="Output language code: 'en' for English, 'hi' for Hindi",
         json_schema_extra={"example": "en"}
     )
-    confidence: float = Field(
-        ...,
-        description="Confidence score between 0.0 and 1.0",
+    confidence: Optional[float] = Field(
+        default=None,
+        description="Optional calibrated confidence score (null when using generative VLM captioning where per-token or sequence confidence is uncalibrated)",
         ge=0.0,
         le=1.0,
-        json_schema_extra={"example": 0.88}
+        json_schema_extra={"example": None}
     )
     scene_type: str = Field(
         ...,

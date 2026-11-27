@@ -10,10 +10,10 @@
     "precision": 84.38,
     "recall": 90,
     "f1Score": 87.1,
-    "meanLatencyMs": 298,
+    "meanLatencyMs": 238,
     "minLatencyMs": 170,
-    "maxLatencyMs": 353,
-    "estimatedFps": 3.4
+    "maxLatencyMs": 287,
+    "estimatedFps": 4.2
   },
   "conditionMetrics": {
     "standard_daylight": {
@@ -21,11 +21,11 @@
       "fp": 1,
       "fn": 1,
       "latencies": [
-        286,
+        260,
         170,
-        347,
-        348,
-        345
+        259,
+        281,
+        281
       ]
     },
     "low_lighting": {
@@ -33,11 +33,11 @@
       "fp": 2,
       "fn": 1,
       "latencies": [
-        190,
+        178,
         182,
-        346,
-        349,
-        353
+        263,
+        266,
+        254
       ]
     },
     "motion_blur": {
@@ -45,11 +45,11 @@
       "fp": 2,
       "fn": 1,
       "latencies": [
-        186,
-        308,
-        351,
-        351,
-        352
+        174,
+        177,
+        282,
+        255,
+        287
       ]
     }
   },
@@ -66,7 +66,7 @@
         "bus"
       ],
       "detectionsCount": 5,
-      "inferenceTimeMs": 286,
+      "inferenceTimeMs": 260,
       "precision": 1,
       "recall": 1
     },
@@ -82,7 +82,7 @@
         "bus"
       ],
       "detectionsCount": 4,
-      "inferenceTimeMs": 190,
+      "inferenceTimeMs": 178,
       "precision": 1,
       "recall": 1
     },
@@ -98,7 +98,7 @@
         "bus"
       ],
       "detectionsCount": 4,
-      "inferenceTimeMs": 186,
+      "inferenceTimeMs": 174,
       "precision": 1,
       "recall": 1
     },
@@ -142,7 +142,7 @@
         "tie"
       ],
       "detectionsCount": 3,
-      "inferenceTimeMs": 308,
+      "inferenceTimeMs": 177,
       "precision": 0.5,
       "recall": 1
     },
@@ -160,7 +160,7 @@
         "car"
       ],
       "detectionsCount": 3,
-      "inferenceTimeMs": 347,
+      "inferenceTimeMs": 259,
       "precision": 1,
       "recall": 1
     },
@@ -178,7 +178,7 @@
         "car"
       ],
       "detectionsCount": 3,
-      "inferenceTimeMs": 346,
+      "inferenceTimeMs": 263,
       "precision": 1,
       "recall": 1
     },
@@ -196,7 +196,7 @@
         "car"
       ],
       "detectionsCount": 3,
-      "inferenceTimeMs": 351,
+      "inferenceTimeMs": 282,
       "precision": 1,
       "recall": 1
     },
@@ -213,7 +213,7 @@
         "dog"
       ],
       "detectionsCount": 3,
-      "inferenceTimeMs": 348,
+      "inferenceTimeMs": 281,
       "precision": 0.6666666666666666,
       "recall": 1
     },
@@ -230,7 +230,7 @@
         "dog"
       ],
       "detectionsCount": 3,
-      "inferenceTimeMs": 349,
+      "inferenceTimeMs": 266,
       "precision": 0.6666666666666666,
       "recall": 1
     },
@@ -247,7 +247,7 @@
         "horse"
       ],
       "detectionsCount": 3,
-      "inferenceTimeMs": 351,
+      "inferenceTimeMs": 255,
       "precision": 0.6666666666666666,
       "recall": 1
     },
@@ -262,7 +262,7 @@
         "horse"
       ],
       "detectionsCount": 4,
-      "inferenceTimeMs": 345,
+      "inferenceTimeMs": 281,
       "precision": 1,
       "recall": 0.5
     },
@@ -277,7 +277,7 @@
         "horse"
       ],
       "detectionsCount": 5,
-      "inferenceTimeMs": 353,
+      "inferenceTimeMs": 254,
       "precision": 1,
       "recall": 0.5
     },
@@ -292,7 +292,7 @@
         "horse"
       ],
       "detectionsCount": 4,
-      "inferenceTimeMs": 352,
+      "inferenceTimeMs": 287,
       "precision": 1,
       "recall": 0.5
     }

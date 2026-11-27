@@ -95,7 +95,7 @@ class HeuristicVisionDescriber(BaseSceneDescriber):
         return SceneDescriptionData(
             description=description,
             language=language,
-            confidence=0.50,
+            confidence=None,  # Heuristic properties are descriptive, not a probabilistic confidence score
             scene_type="ambiguous",
             objects_detected=[],
             people_count=None,

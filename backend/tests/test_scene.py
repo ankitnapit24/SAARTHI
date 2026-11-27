@@ -41,7 +41,7 @@ async def test_describe_scene_endpoint_valid():
         assert len(payload["description"]) > 10
         assert payload["language"] == "en"
         assert payload["scene_type"] in ["indoor", "outdoor", "ambiguous"]
-        assert payload["confidence"] > 0
+        assert payload.get("confidence") is None or payload.get("confidence") > 0
         assert "disclaimer" in payload
 
 
