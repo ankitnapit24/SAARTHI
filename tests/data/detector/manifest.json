@@ -1,0 +1,182 @@
+[
+  {
+    "id": "sample_1",
+    "filename": "std_bus.jpg",
+    "condition": "standard_daylight",
+    "description": "Standard clear view - outdoor_street",
+    "expected_classes": [
+      "person",
+      "bus"
+    ],
+    "width": 810,
+    "height": 1080
+  },
+  {
+    "id": "sample_2",
+    "filename": "lowlight_bus.jpg",
+    "condition": "low_lighting",
+    "description": "Low-light simulation (40% brightness) - outdoor_street",
+    "expected_classes": [
+      "person",
+      "bus"
+    ],
+    "width": 810,
+    "height": 1080
+  },
+  {
+    "id": "sample_3",
+    "filename": "blur_bus.jpg",
+    "condition": "motion_blur",
+    "description": "Motion blur / camera shake simulation - outdoor_street",
+    "expected_classes": [
+      "person",
+      "bus"
+    ],
+    "width": 810,
+    "height": 1080
+  },
+  {
+    "id": "sample_4",
+    "filename": "std_zidane.jpg",
+    "condition": "standard_daylight",
+    "description": "Standard clear view - indoor_portrait",
+    "expected_classes": [
+      "person"
+    ],
+    "width": 1280,
+    "height": 720
+  },
+  {
+    "id": "sample_5",
+    "filename": "lowlight_zidane.jpg",
+    "condition": "low_lighting",
+    "description": "Low-light simulation (40% brightness) - indoor_portrait",
+    "expected_classes": [
+      "person"
+    ],
+    "width": 1280,
+    "height": 720
+  },
+  {
+    "id": "sample_6",
+    "filename": "blur_zidane.jpg",
+    "condition": "motion_blur",
+    "description": "Motion blur / camera shake simulation - indoor_portrait",
+    "expected_classes": [
+      "person"
+    ],
+    "width": 1280,
+    "height": 720
+  },
+  {
+    "id": "sample_7",
+    "filename": "std_dog.jpg",
+    "condition": "standard_daylight",
+    "description": "Standard clear view - outdoor_pathway",
+    "expected_classes": [
+      "dog",
+      "bicycle",
+      "car"
+    ],
+    "width": 768,
+    "height": 576
+  },
+  {
+    "id": "sample_8",
+    "filename": "lowlight_dog.jpg",
+    "condition": "low_lighting",
+    "description": "Low-light simulation (40% brightness) - outdoor_pathway",
+    "expected_classes": [
+      "dog",
+      "bicycle",
+      "car"
+    ],
+    "width": 768,
+    "height": 576
+  },
+  {
+    "id": "sample_9",
+    "filename": "blur_dog.jpg",
+    "condition": "motion_blur",
+    "description": "Motion blur / camera shake simulation - outdoor_pathway",
+    "expected_classes": [
+      "dog",
+      "bicycle",
+      "car"
+    ],
+    "width": 768,
+    "height": 576
+  },
+  {
+    "id": "sample_10",
+    "filename": "std_person.jpg",
+    "condition": "standard_daylight",
+    "description": "Standard clear view - outdoor_companion",
+    "expected_classes": [
+      "person",
+      "dog"
+    ],
+    "width": 640,
+    "height": 424
+  },
+  {
+    "id": "sample_11",
+    "filename": "lowlight_person.jpg",
+    "condition": "low_lighting",
+    "description": "Low-light simulation (40% brightness) - outdoor_companion",
+    "expected_classes": [
+      "person",
+      "dog"
+    ],
+    "width": 640,
+    "height": 424
+  },
+  {
+    "id": "sample_12",
+    "filename": "blur_person.jpg",
+    "condition": "motion_blur",
+    "description": "Motion blur / camera shake simulation - outdoor_companion",
+    "expected_classes": [
+      "person",
+      "dog"
+    ],
+    "width": 640,
+    "height": 424
+  },
+  {
+    "id": "sample_13",
+    "filename": "std_horses.jpg",
+    "condition": "standard_daylight",
+    "description": "Standard clear view - outdoor_animal",
+    "expected_classes": [
+      "horse",
+      "person"
+    ],
+    "width": 773,
+    "height": 512
+  },
+  {
+    "id": "sample_14",
+    "filename": "lowlight_horses.jpg",
+    "condition": "low_lighting",
+    "description": "Low-light simulation (40% brightness) - outdoor_animal",
+    "expected_classes": [
+      "horse",
+      "person"
+    ],
+    "width": 773,
+    "height": 512
+  },
+  {
+    "id": "sample_15",
+    "filename": "blur_horses.jpg",
+    "condition": "motion_blur",
+    "description": "Motion blur / camera shake simulation - outdoor_animal",
+    "expected_classes": [
+      "horse",
+      "person"
+    ],
+    "width": 773,
+    "height": 512
+  }
+]

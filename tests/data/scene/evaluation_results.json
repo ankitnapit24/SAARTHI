@@ -1,0 +1,320 @@
+{
+  "summary": {
+    "engine": "BlipSceneDescriber",
+    "provider": "blip",
+    "is_neural": true,
+    "model_name": "Salesforce/blip-image-captioning-base",
+    "total_runs": 11,
+    "factual_grounding_rate": "100.0%",
+    "unsupported_objects_count": 0,
+    "mean_latency_ms": 3444,
+    "min_latency_ms": 2246,
+    "max_latency_ms": 11462,
+    "corrupted_payload_handled": true,
+    "oversized_payload_handled": true,
+    "memory_rss_mb": 0.0
+  },
+  "results": [
+    {
+      "id": "scene_1_indoor_en",
+      "category": "indoor_scene",
+      "language": "en",
+      "is_synthetic": false,
+      "description": "The image appears to show a person in a suit and tie pointing at another person in a suit.",
+      "expected_facts": [
+        "people",
+        "soccer player",
+        "football player",
+        "sports match"
+      ],
+      "scene_type": "ambiguous",
+      "objects_detected": [],
+      "people_count": 2,
+      "lighting": "normal",
+      "provider": "blip",
+      "is_neural": true,
+      "model_name": "Salesforce/blip-image-captioning-base",
+      "engine": "blip-image-captioning-base",
+      "latency_ms": 11462,
+      "unsupported_objects_count": 0,
+      "grounded": true,
+      "has_uncertainty_qualifier": true,
+      "zero_distance_claims": true,
+      "valid_script": true
+    },
+    {
+      "id": "scene_1_indoor_hi",
+      "category": "indoor_scene",
+      "language": "hi",
+      "is_synthetic": false,
+      "description": "छवि में दिखाई देता है कि सूट पहने दो व्यक्ति एक दूसरे से बातचीत या इशारा कर रहे हैं।",
+      "expected_facts": [
+        "people",
+        "soccer player",
+        "football player",
+        "sports match"
+      ],
+      "scene_type": "ambiguous",
+      "objects_detected": [],
+      "people_count": 2,
+      "lighting": "normal",
+      "provider": "blip",
+      "is_neural": true,
+      "model_name": "Salesforce/blip-image-captioning-base",
+      "engine": "blip-image-captioning-base",
+      "latency_ms": 3011,
+      "unsupported_objects_count": 0,
+      "grounded": true,
+      "has_uncertainty_qualifier": true,
+      "zero_distance_claims": true,
+      "valid_script": true
+    },
+    {
+      "id": "scene_2_outdoor_en",
+      "category": "outdoor_scene",
+      "language": "en",
+      "is_synthetic": false,
+      "description": "The image appears to show a group of people walking around a bus.",
+      "expected_facts": [
+        "bus",
+        "people walking"
+      ],
+      "scene_type": "outdoor",
+      "objects_detected": [
+        "bus"
+      ],
+      "people_count": null,
+      "lighting": "normal",
+      "provider": "blip",
+      "is_neural": true,
+      "model_name": "Salesforce/blip-image-captioning-base",
+      "engine": "blip-image-captioning-base",
+      "latency_ms": 2279,
+      "unsupported_objects_count": 0,
+      "grounded": true,
+      "has_uncertainty_qualifier": true,
+      "zero_distance_claims": true,
+      "valid_script": true
+    },
+    {
+      "id": "scene_2_outdoor_hi",
+      "category": "outdoor_scene",
+      "language": "hi",
+      "is_synthetic": false,
+      "description": "छवि में दिखाई देता है कि लोगों का एक समूह एक बस के आसपास घूम रहा है।",
+      "expected_facts": [
+        "bus",
+        "people walking"
+      ],
+      "scene_type": "outdoor",
+      "objects_detected": [
+        "bus"
+      ],
+      "people_count": null,
+      "lighting": "normal",
+      "provider": "blip",
+      "is_neural": true,
+      "model_name": "Salesforce/blip-image-captioning-base",
+      "engine": "blip-image-captioning-base",
+      "latency_ms": 2387,
+      "unsupported_objects_count": 0,
+      "grounded": true,
+      "has_uncertainty_qualifier": true,
+      "zero_distance_claims": true,
+      "valid_script": true
+    },
+    {
+      "id": "scene_3_multiple_objects_en",
+      "category": "multiple_objects",
+      "language": "en",
+      "is_synthetic": false,
+      "description": "The image appears to show a dog sitting next to a bicycle on a porch.",
+      "expected_facts": [
+        "dog",
+        "porch",
+        "bike"
+      ],
+      "scene_type": "ambiguous",
+      "objects_detected": [
+        "dog",
+        "bicycle"
+      ],
+      "people_count": null,
+      "lighting": "normal",
+      "provider": "blip",
+      "is_neural": true,
+      "model_name": "Salesforce/blip-image-captioning-base",
+      "engine": "blip-image-captioning-base",
+      "latency_ms": 2435,
+      "unsupported_objects_count": 0,
+      "grounded": true,
+      "has_uncertainty_qualifier": true,
+      "zero_distance_claims": true,
+      "valid_script": true
+    },
+    {
+      "id": "scene_4_human_activity_en",
+      "category": "human_activity",
+      "language": "en",
+      "is_synthetic": false,
+      "description": "The image appears to show a person standing in a field with two horses and a dog.",
+      "expected_facts": [
+        "person",
+        "dog"
+      ],
+      "scene_type": "ambiguous",
+      "objects_detected": [
+        "dog"
+      ],
+      "people_count": 1,
+      "lighting": "normal",
+      "provider": "blip",
+      "is_neural": true,
+      "model_name": "Salesforce/blip-image-captioning-base",
+      "engine": "blip-image-captioning-base",
+      "latency_ms": 2738,
+      "unsupported_objects_count": 0,
+      "grounded": true,
+      "has_uncertainty_qualifier": true,
+      "zero_distance_claims": true,
+      "valid_script": true
+    },
+    {
+      "id": "scene_4_human_activity_hi",
+      "category": "human_activity",
+      "language": "hi",
+      "is_synthetic": false,
+      "description": "छवि में दिखाई देता है कि मैदान में एक व्यक्ति दो घोड़ों और एक कुत्ते के साथ खड़ा हुआ है।",
+      "expected_facts": [
+        "person",
+        "dog"
+      ],
+      "scene_type": "ambiguous",
+      "objects_detected": [
+        "dog"
+      ],
+      "people_count": 1,
+      "lighting": "normal",
+      "provider": "blip",
+      "is_neural": true,
+      "model_name": "Salesforce/blip-image-captioning-base",
+      "engine": "blip-image-captioning-base",
+      "latency_ms": 2799,
+      "unsupported_objects_count": 0,
+      "grounded": true,
+      "has_uncertainty_qualifier": true,
+      "zero_distance_claims": true,
+      "valid_script": true
+    },
+    {
+      "id": "scene_5_low_light_en",
+      "category": "low_light",
+      "language": "en",
+      "is_synthetic": true,
+      "description": "The image appears to show a person in a suit and tie pointing at another person in a suit.",
+      "expected_facts": [
+        "people",
+        "players",
+        "low light"
+      ],
+      "scene_type": "ambiguous",
+      "objects_detected": [],
+      "people_count": 2,
+      "lighting": "normal",
+      "provider": "blip",
+      "is_neural": true,
+      "model_name": "Salesforce/blip-image-captioning-base",
+      "engine": "blip-image-captioning-base",
+      "latency_ms": 3253,
+      "unsupported_objects_count": 0,
+      "grounded": true,
+      "has_uncertainty_qualifier": true,
+      "zero_distance_claims": true,
+      "valid_script": true
+    },
+    {
+      "id": "scene_6_cluttered_en",
+      "category": "cluttered_environment",
+      "language": "en",
+      "is_synthetic": true,
+      "description": "The image appears to show a dog is sitting next to a bicycle.",
+      "expected_facts": [
+        "dog",
+        "blurred setting"
+      ],
+      "scene_type": "ambiguous",
+      "objects_detected": [
+        "dog",
+        "bicycle"
+      ],
+      "people_count": null,
+      "lighting": "normal",
+      "provider": "blip",
+      "is_neural": true,
+      "model_name": "Salesforce/blip-image-captioning-base",
+      "engine": "blip-image-captioning-base",
+      "latency_ms": 2588,
+      "unsupported_objects_count": 0,
+      "grounded": true,
+      "has_uncertainty_qualifier": true,
+      "zero_distance_claims": true,
+      "valid_script": true
+    },
+    {
+      "id": "scene_7_ambiguous_en",
+      "category": "ambiguous_scene",
+      "language": "en",
+      "is_synthetic": true,
+      "description": "The image appears to show a group of people walking across a street.",
+      "expected_facts": [
+        "bus",
+        "people",
+        "blurred scene"
+      ],
+      "scene_type": "outdoor",
+      "objects_detected": [
+        "tree"
+      ],
+      "people_count": null,
+      "lighting": "normal",
+      "provider": "blip",
+      "is_neural": true,
+      "model_name": "Salesforce/blip-image-captioning-base",
+      "engine": "blip-image-captioning-base",
+      "latency_ms": 2696,
+      "unsupported_objects_count": 0,
+      "grounded": true,
+      "has_uncertainty_qualifier": true,
+      "zero_distance_claims": true,
+      "valid_script": true
+    },
+    {
+      "id": "scene_7_ambiguous_hi",
+      "category": "ambiguous_scene",
+      "language": "hi",
+      "is_synthetic": true,
+      "description": "छवि में दिखाई देता है कि लोगों का एक समूह सड़क पार कर रहा है।",
+      "expected_facts": [
+        "bus",
+        "people",
+        "blurred scene"
+      ],
+      "scene_type": "outdoor",
+      "objects_detected": [
+        "tree"
+      ],
+      "people_count": null,
+      "lighting": "normal",
+      "provider": "blip",
+      "is_neural": true,
+      "model_name": "Salesforce/blip-image-captioning-base",
+      "engine": "blip-image-captioning-base",
+      "latency_ms": 2246,
+      "unsupported_objects_count": 0,
+      "grounded": true,
+      "has_uncertainty_qualifier": true,
+      "zero_distance_claims": true,
+      "valid_script": true
+    }
+  ]
+}

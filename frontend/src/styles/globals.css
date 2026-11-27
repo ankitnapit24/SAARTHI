@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --focus-ring-color: #FFDD00;
+  }
+
+  /* High contrast forced outline on focused elements */
+  *:focus-visible {
+    outline: 3px solid var(--focus-ring-color) !important;
+    outline-offset: 3px !important;
+  }
+
+  /* Enforce large base font and minimum line height for legibility */
+  body {
+    font-size: 1.125rem; /* 18px */
+    line-height: 1.6;
+    background-color: #000000;
+    color: #FFFFFF;
+  }
+}
+
+/* High Contrast Mode Utility Overrides */
+.high-contrast {
+  --focus-ring-color: #FFFF00;
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+}
+
+.high-contrast button,
+.high-contrast a,
+.high-contrast input,
+.high-contrast select {
+  border: 2px solid #FFFFFF !important;
+}
+
+/* Screen Reader Only Utility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}

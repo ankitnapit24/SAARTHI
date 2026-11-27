@@ -1,0 +1,24 @@
+{
+  "name": "saarthi-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SAARTHI — AI-Powered Accessibility Web Application",
+  "scripts": {
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "powershell -ExecutionPolicy Bypass -Command \"backend\\.venv\\Scripts\\uvicorn app.main:app --app-dir backend --reload --port 8000\"",
+    "build:frontend": "npm --prefix frontend run build",
+    "lint:frontend": "npm --prefix frontend run lint",
+    "test:backend": "powershell -ExecutionPolicy Bypass -Command \"backend\\.venv\\Scripts\\pytest backend/tests -v\"",
+    "test": "npm run test:backend && npm --prefix frontend run build"
+  },
+  "keywords": [
+    "accessibility",
+    "a11y",
+    "ai",
+    "vision",
+    "speech",
+    "aac"
+  ],
+  "author": "SAARTHI Team",
+  "license": "MIT"
+}

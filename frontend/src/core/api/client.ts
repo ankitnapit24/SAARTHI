@@ -1,0 +1,158 @@
+/**
+ * Centralized API client for communicating with the SAARTHI FastAPI backend.
+ */
+
+export interface APIErrorDetail {
+  code: string;
+  message: string;
+  details?: unknown;
+}
+
+export interface APIResponse<T> {
+  success: boolean;
+  data: T | null;
+  error: APIErrorDetail | null;
+  timestamp: string;
+}
+
+export interface DatabaseHealth {
+  status: string;
+  engine: string;
+}
+
+export interface HealthStatusData {
+  status: string;
+  version: string;
+  environment: string;
+  database: DatabaseHealth;
+  modules_registered: string[];
+}
+
+export interface SceneDescriptionData {
+  description: string;
+  language: string;
+  confidence: number;
+  scene_type: 'indoor' | 'outdoor' | 'ambiguous';
+  objects_detected: string[];
+  people_count?: number | null;
+  lighting_condition?: string;
+  engine: string;
+  provider: 'blip' | 'heuristic';
+  is_neural: boolean;
+  model_name: string;
+  fallback_reason?: string | null;
+  processing_time_ms: number;
+  disclaimer: string;
+}
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+
+export class APIClient {
+  private static baseUrl = API_BASE_URL;
+
+  private static async request<T>(endpoint: string, options: RequestInit = {}): Promise<APIResponse<T>> {
+    const url = `${this.baseUrl}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+
+    const defaultHeaders: HeadersInit = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    };
+
+    try {
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          ...defaultHeaders,
+          ...options.headers,
+        },
+      });
+
+      const json: APIResponse<T> = await response.json();
+
+      if (!response.ok && json.success) {
+        return {
+          success: false,
+          data: null,
+          error: {
+            code: `HTTP_${response.status}`,
+            message: response.statusText || 'Request failed',
+          },
+          timestamp: new Date().toISOString(),
+        };
+      }
+
+      return json;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Unknown network error';
+      return {
+        success: false,
+        data: null,
+        error: {
+          code: 'NETWORK_ERROR',
+          message: `Unable to connect to SAARTHI backend at ${url}. ${errorMessage}`,
+        },
+        timestamp: new Date().toISOString(),
+      };
+    }
+  }
+
+  /**
+   * Check system and database health status.
+   */
+  public static async getHealth(): Promise<APIResponse<HealthStatusData>> {
+    return this.request<HealthStatusData>('/health');
+  }
+
+  /**
+   * Request grounded scene description from the backend AI service (Phase 3).
+   * Captured frame or uploaded file is transmitted in-memory and never stored on disk.
+   */
+  public static async describeScene(
+    file: Blob | File,
+    language: 'en' | 'hi' = 'en',
+    detailLevel: 'brief' | 'standard' = 'standard'
+  ): Promise<APIResponse<SceneDescriptionData>> {
+    const url = `${this.baseUrl}/see/describe-scene`;
+    const formData = new FormData();
+    const filename = file instanceof File ? file.name : 'camera_frame.jpg';
+    formData.append('file', file, filename);
+    formData.append('language', language);
+    formData.append('detail_level', detailLevel);
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          Accept: 'application/json',
+        },
+      });
+
+      const json: APIResponse<SceneDescriptionData> = await response.json();
+      if (!response.ok && json.success) {
+        return {
+          success: false,
+          data: null,
+          error: {
+            code: `HTTP_${response.status}`,
+            message: response.statusText || 'Scene description failed',
+          },
+          timestamp: new Date().toISOString(),
+        };
+      }
+
+      return json;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Unknown network error';
+      return {
+        success: false,
+        data: null,
+        error: {
+          code: 'NETWORK_ERROR',
+          message: `Unable to connect to SAARTHI scene description service at ${url}. ${errorMessage}`,
+        },
+        timestamp: new Date().toISOString(),
+      };
+    }
+  }
+}

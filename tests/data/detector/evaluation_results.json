@@ -1,0 +1,300 @@
+{
+  "summary": {
+    "model": "yolov8n.onnx (FP32)",
+    "modelSizeMB": "12.23",
+    "engine": "onnxruntime-web (WebAssembly execution provider)",
+    "totalSamples": 15,
+    "truePositives": 27,
+    "falsePositives": 5,
+    "falseNegatives": 3,
+    "precision": 84.38,
+    "recall": 90,
+    "f1Score": 87.1,
+    "meanLatencyMs": 298,
+    "minLatencyMs": 170,
+    "maxLatencyMs": 353,
+    "estimatedFps": 3.4
+  },
+  "conditionMetrics": {
+    "standard_daylight": {
+      "tp": 9,
+      "fp": 1,
+      "fn": 1,
+      "latencies": [
+        286,
+        170,
+        347,
+        348,
+        345
+      ]
+    },
+    "low_lighting": {
+      "tp": 9,
+      "fp": 2,
+      "fn": 1,
+      "latencies": [
+        190,
+        182,
+        346,
+        349,
+        353
+      ]
+    },
+    "motion_blur": {
+      "tp": 9,
+      "fp": 2,
+      "fn": 1,
+      "latencies": [
+        186,
+        308,
+        351,
+        351,
+        352
+      ]
+    }
+  },
+  "results": [
+    {
+      "id": "sample_1",
+      "condition": "standard_daylight",
+      "expected": [
+        "person",
+        "bus"
+      ],
+      "detected": [
+        "person",
+        "bus"
+      ],
+      "detectionsCount": 5,
+      "inferenceTimeMs": 286,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "id": "sample_2",
+      "condition": "low_lighting",
+      "expected": [
+        "person",
+        "bus"
+      ],
+      "detected": [
+        "person",
+        "bus"
+      ],
+      "detectionsCount": 4,
+      "inferenceTimeMs": 190,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "id": "sample_3",
+      "condition": "motion_blur",
+      "expected": [
+        "person",
+        "bus"
+      ],
+      "detected": [
+        "person",
+        "bus"
+      ],
+      "detectionsCount": 4,
+      "inferenceTimeMs": 186,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "id": "sample_4",
+      "condition": "standard_daylight",
+      "expected": [
+        "person"
+      ],
+      "detected": [
+        "person"
+      ],
+      "detectionsCount": 2,
+      "inferenceTimeMs": 170,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "id": "sample_5",
+      "condition": "low_lighting",
+      "expected": [
+        "person"
+      ],
+      "detected": [
+        "person",
+        "tie"
+      ],
+      "detectionsCount": 3,
+      "inferenceTimeMs": 182,
+      "precision": 0.5,
+      "recall": 1
+    },
+    {
+      "id": "sample_6",
+      "condition": "motion_blur",
+      "expected": [
+        "person"
+      ],
+      "detected": [
+        "person",
+        "tie"
+      ],
+      "detectionsCount": 3,
+      "inferenceTimeMs": 308,
+      "precision": 0.5,
+      "recall": 1
+    },
+    {
+      "id": "sample_7",
+      "condition": "standard_daylight",
+      "expected": [
+        "dog",
+        "bicycle",
+        "car"
+      ],
+      "detected": [
+        "dog",
+        "bicycle",
+        "car"
+      ],
+      "detectionsCount": 3,
+      "inferenceTimeMs": 347,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "id": "sample_8",
+      "condition": "low_lighting",
+      "expected": [
+        "dog",
+        "bicycle",
+        "car"
+      ],
+      "detected": [
+        "dog",
+        "bicycle",
+        "car"
+      ],
+      "detectionsCount": 3,
+      "inferenceTimeMs": 346,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "id": "sample_9",
+      "condition": "motion_blur",
+      "expected": [
+        "dog",
+        "bicycle",
+        "car"
+      ],
+      "detected": [
+        "bicycle",
+        "dog",
+        "car"
+      ],
+      "detectionsCount": 3,
+      "inferenceTimeMs": 351,
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "id": "sample_10",
+      "condition": "standard_daylight",
+      "expected": [
+        "person",
+        "dog"
+      ],
+      "detected": [
+        "person",
+        "horse",
+        "dog"
+      ],
+      "detectionsCount": 3,
+      "inferenceTimeMs": 348,
+      "precision": 0.6666666666666666,
+      "recall": 1
+    },
+    {
+      "id": "sample_11",
+      "condition": "low_lighting",
+      "expected": [
+        "person",
+        "dog"
+      ],
+      "detected": [
+        "person",
+        "horse",
+        "dog"
+      ],
+      "detectionsCount": 3,
+      "inferenceTimeMs": 349,
+      "precision": 0.6666666666666666,
+      "recall": 1
+    },
+    {
+      "id": "sample_12",
+      "condition": "motion_blur",
+      "expected": [
+        "person",
+        "dog"
+      ],
+      "detected": [
+        "person",
+        "dog",
+        "horse"
+      ],
+      "detectionsCount": 3,
+      "inferenceTimeMs": 351,
+      "precision": 0.6666666666666666,
+      "recall": 1
+    },
+    {
+      "id": "sample_13",
+      "condition": "standard_daylight",
+      "expected": [
+        "horse",
+        "person"
+      ],
+      "detected": [
+        "horse"
+      ],
+      "detectionsCount": 4,
+      "inferenceTimeMs": 345,
+      "precision": 1,
+      "recall": 0.5
+    },
+    {
+      "id": "sample_14",
+      "condition": "low_lighting",
+      "expected": [
+        "horse",
+        "person"
+      ],
+      "detected": [
+        "horse"
+      ],
+      "detectionsCount": 5,
+      "inferenceTimeMs": 353,
+      "precision": 1,
+      "recall": 0.5
+    },
+    {
+      "id": "sample_15",
+      "condition": "motion_blur",
+      "expected": [
+        "horse",
+        "person"
+      ],
+      "detected": [
+        "horse"
+      ],
+      "detectionsCount": 4,
+      "inferenceTimeMs": 352,
+      "precision": 1,
+      "recall": 0.5
+    }
+  ]
+}
