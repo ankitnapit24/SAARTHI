@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState, useMemo } from 'react';
+import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import {
   Camera,
   CameraOff,
@@ -30,6 +30,8 @@ import {
   HelpCircle,
   MessageSquare,
   Send,
+  Mic,
+  MicOff,
 } from 'lucide-react';
 import { useCamera } from '@/core/camera/useCamera';
 import { Button } from '@/components/ui/Button';
@@ -98,6 +100,8 @@ export const SeeView: React.FC = () => {
   const [isAnsweringVQA, setIsAnsweringVQA] = useState<boolean>(false);
   const [vqaResult, setVqaResult] = useState<VQAData | null>(null);
   const [vqaError, setVqaError] = useState<string | null>(null);
+  const [isListeningVQA, setIsListeningVQA] = useState<boolean>(false);
+  const recognitionRef = useRef<any>(null);
   const vqaFileInputRef = useRef<HTMLInputElement>(null);
 
   // ----------------------------------------------------
@@ -148,6 +152,12 @@ export const SeeView: React.FC = () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       if (scenePreviewUrl) URL.revokeObjectURL(scenePreviewUrl);
       if (vqaPreviewUrl) URL.revokeObjectURL(vqaPreviewUrl);
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch {}
+        recognitionRef.current = null;
+      }
       OCREngine.getInstance().terminate();
       synth.stop();
     };
@@ -166,6 +176,12 @@ export const SeeView: React.FC = () => {
   const handleModeChange = (mode: SeeMode) => {
     setActiveMode(mode);
     synth.stop();
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.abort();
+      } catch {}
+      setIsListeningVQA(false);
+    }
     if (mode === 'vqa') {
       stopDetection();
       announce('Switched to Visual Question Answering mode. Capture an image or upload, then enter a question.', 'polite');
@@ -314,6 +330,13 @@ export const SeeView: React.FC = () => {
   // Phase 4: VQA Handlers
   // ----------------------------------------------------
   const handleAnswerQuestion = async (imageToAsk?: Blob) => {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.abort();
+      } catch {}
+      setIsListeningVQA(false);
+    }
+
     const targetBlob = imageToAsk || vqaImageBlob;
     if (!targetBlob) {
       setVqaError('Please capture or upload an image first.');
@@ -394,6 +417,12 @@ export const SeeView: React.FC = () => {
   };
 
   const handleResetVQA = () => {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.abort();
+      } catch {}
+      setIsListeningVQA(false);
+    }
     if (vqaPreviewUrl) URL.revokeObjectURL(vqaPreviewUrl);
     setVqaImageBlob(null);
     setVqaPreviewUrl(null);
@@ -403,6 +432,80 @@ export const SeeView: React.FC = () => {
     synth.stop();
     announce('VQA workspace reset.', 'polite');
   };
+
+  const handleToggleVoiceInput = useCallback(() => {
+    if (isListeningVQA) {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {}
+      }
+      setIsListeningVQA(false);
+      announce('Voice input stopped.', 'polite');
+      return;
+    }
+
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      const err = 'Voice recognition is not supported in this browser. Please use Google Chrome or Microsoft Edge.';
+      setVqaError(err);
+      announce('Speech recognition is not supported in this browser.', 'assertive');
+      return;
+    }
+
+    try {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch {}
+      }
+
+      const recognition = new SpeechRecognition();
+      recognitionRef.current = recognition;
+      recognition.lang = vqaLanguage === 'hi' ? 'hi-IN' : 'en-IN';
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        setIsListeningVQA(true);
+        setVqaError(null);
+        announce('Listening. Please ask your question.', 'polite');
+      };
+
+      recognition.onresult = (event: any) => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+        if (transcript) {
+          setVqaQuestion(transcript);
+          announce('Your question has been recognized.', 'polite');
+        }
+      };
+
+      recognition.onerror = (event: any) => {
+        setIsListeningVQA(false);
+        const errType = event.error;
+        if (errType === 'no-speech') {
+          announce('Sorry, I could not recognize your voice. Please try again.', 'polite');
+        } else if (errType === 'not-allowed' || errType === 'permission-denied') {
+          setVqaError('Microphone permission was denied. Please allow microphone access in your browser settings.');
+          announce('Microphone permission was denied. Please allow microphone access in your browser settings.', 'assertive');
+        } else {
+          announce('Sorry, I could not recognize your voice. Please try again.', 'polite');
+        }
+      };
+
+      recognition.onend = () => {
+        setIsListeningVQA(false);
+      };
+
+      recognition.start();
+    } catch {
+      setIsListeningVQA(false);
+      announce('Sorry, I could not recognize your voice. Please try again.', 'polite');
+    }
+  }, [isListeningVQA, vqaLanguage, announce]);
 
   const handleReadVQAAloud = () => {
     if (!vqaResult?.answer) return;
@@ -1198,7 +1301,7 @@ export const SeeView: React.FC = () => {
                   <label htmlFor="vqa-question-input" className="text-xs font-bold text-neutral-300 uppercase tracking-wider block">
                     Ask a Question about this Image:
                   </label>
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2">
                     <input
                       id="vqa-question-input"
                       type="text"
@@ -1211,14 +1314,35 @@ export const SeeView: React.FC = () => {
                       }}
                       placeholder={vqaLanguage === 'hi' ? 'उदा. तस्वीर में क्या दिखाई दे रहा है?' : 'e.g. What is behind the person?'}
                       disabled={isAnsweringVQA}
-                      className="flex-1 bg-black border-2 border-neutral-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
+                      className="flex-1 bg-black border-2 border-neutral-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-yellow-400 min-h-[44px]"
                     />
+
+                    {/* Accessible Voice Input Microphone Button */}
+                    <button
+                      type="button"
+                      onClick={handleToggleVoiceInput}
+                      disabled={isAnsweringVQA}
+                      aria-label={isListeningVQA ? 'Stop listening' : 'Ask a question by voice'}
+                      title={isListeningVQA ? 'Listening... click to stop' : 'Ask by voice'}
+                      className={`min-w-[44px] min-h-[44px] w-11 h-11 flex items-center justify-center rounded-xl border-2 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:opacity-50 disabled:cursor-not-allowed ${
+                        isListeningVQA
+                          ? 'bg-red-950/80 border-red-500 text-red-400 animate-pulse shadow-[0_0_12px_rgba(239,68,68,0.4)]'
+                          : 'bg-neutral-900 border-neutral-700 text-white hover:border-yellow-400 hover:bg-neutral-800'
+                      }`}
+                    >
+                      {isListeningVQA ? (
+                        <MicOff className="w-5 h-5 text-red-400" />
+                      ) : (
+                        <Mic className="w-5 h-5 text-white" />
+                      )}
+                    </button>
+
                     <Button
                       variant="primary"
                       onClick={() => handleAnswerQuestion()}
                       disabled={isAnsweringVQA || !vqaQuestion.trim() || !vqaImageBlob}
                       aria-label="Submit question to VQA model"
-                      className="font-bold flex items-center gap-1.5"
+                      className="font-bold flex items-center gap-1.5 min-h-[44px] px-4"
                     >
                       {isAnsweringVQA ? (
                         <RefreshCw className="w-4 h-4 animate-spin" />
@@ -1228,6 +1352,20 @@ export const SeeView: React.FC = () => {
                       <span>Ask</span>
                     </Button>
                   </div>
+
+                  {/* Visual Listening Indicator */}
+                  {isListeningVQA && (
+                    <div
+                      className="flex items-center gap-2 px-3 py-2 bg-red-950/40 border border-red-800/60 rounded-lg text-xs text-red-300 animate-pulse"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping" />
+                      <span>
+                        Listening... Speak your question now ({vqaLanguage === 'hi' ? 'Hindi - हिन्दी' : 'English'}). Click mic again to stop.
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Processing State */}
