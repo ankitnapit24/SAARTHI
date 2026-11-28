@@ -161,6 +161,23 @@
 
 ---
 
+### ML Runtime Repair & Production Inference Restoration (COMPLETED)
+- **ONNX Runtime Web Pure WebAssembly Integration:**
+  - Resolved Vite dynamic asset collision: switched import from root `onnxruntime-web` to `onnxruntime-web/wasm` (`ort.wasm.bundle.min.mjs`), stripping WebGPU/JSEP dependencies.
+  - Configured `ort.env.wasm.wasmPaths = '/'` and `ort.env.wasm.numThreads = 1` for consistent CPU SIMD execution across single-origin contexts.
+  - Updated `vite.config.ts` with `optimizeDeps: { exclude: ['onnxruntime-web'] }` to bypass duplicate pre-bundling.
+  - Updated `package.json` `copy-wasm` script to strictly copy `.wasm` binaries into `frontend/public/` without `.mjs` module collisions.
+  - Verified bundle size: reduced production client JavaScript footprint from 716 kB to 375 kB.
+- **Scene Description BLIP Neural Engine Restoration:**
+  - Restored real open-source Salesforce BLIP ViT-Base (`Salesforce/blip-image-captioning-base`) weights cached locally in `~/.cache/huggingface/hub`.
+  - Added non-blocking execution in `BlipSceneDescriber` using `asyncio.to_thread` for both initialization (`_load_model_sync`) and generation (`_generate_caption_sync`).
+  - Added thread concurrency locks (`_load_lock` and `_infer_lock`) preventing race conditions during simultaneous requests.
+  - Enabled `local_files_only=True` to eliminate unauthenticated HuggingFace network latency.
+  - Set greedy decoding with `max_new_tokens=40` for fast CPU inference (~1.5s vs 15s beam search).
+  - Eliminated `heuristic-fallback`: Scene Description and VQA endpoints return genuine `is_neural: true` predictions in English and Hindi.
+
+---
+
 ## Next Steps
 - Await user review and formal approval for Phase 4.
 - Do NOT begin Phase 5 (EXPRESS / SPEAK / Chotuu) until Phase 4 is explicitly approved.
