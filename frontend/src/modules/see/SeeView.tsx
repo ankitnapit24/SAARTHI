@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useMemo } from 'react';
 import {
   Camera,
   CameraOff,
@@ -105,6 +105,11 @@ export const SeeView: React.FC = () => {
   // ----------------------------------------------------
   const [confidenceThreshold, setConfidenceThreshold] = useState<number>(0.4);
 
+  const detectorConfig = useMemo(
+    () => ({ confidenceThreshold }),
+    [confidenceThreshold]
+  );
+
   const {
     isDetecting,
     isModelLoading,
@@ -115,7 +120,7 @@ export const SeeView: React.FC = () => {
     startDetection,
     stopDetection,
     toggleSpeechMute,
-  } = useDetector(videoRef, isCameraActive, { confidenceThreshold });
+  } = useDetector(videoRef, isCameraActive, detectorConfig);
 
   // ----------------------------------------------------
   // Phase 1: OCR Workflow States
@@ -130,10 +135,10 @@ export const SeeView: React.FC = () => {
   const [ocrError, setOcrError] = useState<string | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
 
-  // Connect video stream to video element
+  // Connect video stream to video element and release cleanly when stopped
   useEffect(() => {
-    if (videoRef.current && stream) {
-      videoRef.current.srcObject = stream;
+    if (videoRef.current) {
+      videoRef.current.srcObject = stream || null;
     }
   }, [stream]);
 

@@ -48,7 +48,7 @@ export function useCamera(autoStart = false, config?: CameraConfig) {
   }, [config, setCameraPermission, setCameraActive, setCameraError]);
 
   const stop = useCallback(() => {
-    CameraManager.getInstance().stopCamera();
+    CameraManager.getInstance().stopCamera(true);
     if (isMountedRef.current) {
       setStream(null);
       setCameraActive(false);

@@ -36,6 +36,9 @@ export function useDetector(
   const speechMutedRef = useRef(speechMuted);
   speechMutedRef.current = speechMuted;
 
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+
   // Track recent announcement timestamps per classId: { [classId: number]: timestamp }
   const recentAlertsRef = useRef<Map<string, number>>(new Map());
 
@@ -96,6 +99,9 @@ export function useDetector(
     [alertCooldownMs, synth]
   );
 
+  const processSpokenAlertsRef = useRef(processSpokenAlerts);
+  processSpokenAlertsRef.current = processSpokenAlerts;
+
   /**
    * Main detection loop
    */
@@ -103,75 +109,94 @@ export function useDetector(
     let timer: NodeJS.Timeout | null = null;
     let isDisposed = false;
 
+    // If detection is inactive, paused, or camera is off, clear detections without infinite re-render loops
+    if (!isDetecting || !isCameraActive || isPaused) {
+      setDetectedObjects((prev) => (prev.length > 0 ? [] : prev));
+      return;
+    }
+
     const runLoop = async () => {
       if (
-        !isDisposed &&
-        isDetectingRef.current &&
-        !isPausedRef.current &&
-        isCameraActive &&
-        videoRef.current &&
-        videoRef.current.readyState >= 2 &&
-        videoRef.current.videoWidth > 0
+        isDisposed ||
+        !isDetectingRef.current ||
+        isPausedRef.current ||
+        !isCameraActive ||
+        !videoRef.current ||
+        videoRef.current.readyState < 2 ||
+        videoRef.current.videoWidth === 0 ||
+        videoRef.current.videoHeight === 0
       ) {
-        try {
-          const engine = DetectorEngine.getInstance();
-          if (!engine.isReady()) {
-            setIsModelLoading(true);
-          }
-          const result = await engine.detect(videoRef.current, options);
-          if (!isDisposed) {
-            setIsModelLoading(false);
-            setDetectedObjects(result.objects);
-            setLastMetrics(result);
-            setDetectorError(null);
-            processSpokenAlerts(result.objects);
-          }
-        } catch (err: unknown) {
-          if (!isDisposed) setIsModelLoading(false);
+        if (!isDisposed && isDetectingRef.current && !isPausedRef.current && isCameraActive) {
+          timer = setTimeout(runLoop, sampleIntervalMs);
+        }
+        return;
+      }
+
+      try {
+        const engine = DetectorEngine.getInstance();
+        if (!engine.isReady()) {
+          setIsModelLoading(true);
+        }
+        const result = await engine.detect(videoRef.current, optionsRef.current);
+        if (!isDisposed && isDetectingRef.current && !isPausedRef.current) {
+          setIsModelLoading(false);
+          setDetectedObjects(result.objects);
+          setLastMetrics(result);
+          setDetectorError(null);
+          processSpokenAlertsRef.current(result.objects);
+        }
+      } catch (err: unknown) {
+        if (!isDisposed) {
+          setIsModelLoading(false);
           // If frame was dropped due to in-flight inference, silently continue
           const msg = err instanceof Error ? err.message : String(err);
           if (!msg.includes('already in progress')) {
-            if (!isDisposed) setDetectorError(msg);
+            setDetectorError(msg);
           }
         }
       }
 
-      if (!isDisposed && isDetectingRef.current) {
+      if (!isDisposed && isDetectingRef.current && !isPausedRef.current && isCameraActive) {
         timer = setTimeout(runLoop, sampleIntervalMs);
       }
     };
 
-    if (isDetecting && isCameraActive) {
-      runLoop();
-    } else {
-      setDetectedObjects([]);
-    }
+    runLoop();
 
     return () => {
       isDisposed = true;
-      if (timer) clearTimeout(timer);
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
     };
-  }, [isDetecting, isCameraActive, sampleIntervalMs, options, processSpokenAlerts, videoRef]);
+  }, [isDetecting, isPaused, isCameraActive, sampleIntervalMs, videoRef]);
 
   const startDetection = useCallback(() => {
+    isDetectingRef.current = true;
+    isPausedRef.current = false;
     setIsDetecting(true);
     setIsPaused(false);
     setDetectorError(null);
   }, []);
 
   const pauseDetection = useCallback(() => {
+    isPausedRef.current = true;
     setIsPaused(true);
     synth.stop();
   }, [synth]);
 
   const resumeDetection = useCallback(() => {
+    isPausedRef.current = false;
     setIsPaused(false);
   }, []);
 
   const stopDetection = useCallback(() => {
+    isDetectingRef.current = false;
+    isPausedRef.current = false;
     setIsDetecting(false);
     setIsPaused(false);
-    setDetectedObjects([]);
+    setDetectedObjects((prev) => (prev.length > 0 ? [] : prev));
     recentAlertsRef.current.clear();
     synth.stop();
   }, [synth]);
