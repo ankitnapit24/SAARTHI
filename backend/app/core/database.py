@@ -12,12 +12,25 @@ from app.core.config import settings
 
 logger = logging.getLogger("saarthi.database")
 
-# Async engine configured with SQLite-compatible parameters
+# Normalize database URL for async drivers (e.g. Render / Supabase / Neon postgres://)
+raw_db_url = settings.DATABASE_URL.strip()
+if raw_db_url.startswith("postgres://"):
+    resolved_db_url = raw_db_url.replace("postgres://", "postgresql+asyncpg://", 1)
+elif raw_db_url.startswith("postgresql://") and not raw_db_url.startswith("postgresql+asyncpg://"):
+    resolved_db_url = raw_db_url.replace("postgresql://", "postgresql+asyncpg://", 1)
+else:
+    resolved_db_url = raw_db_url
+
+connect_args = {}
+if "sqlite" in resolved_db_url:
+    connect_args = {"check_same_thread": False}
+
+# Async engine configured with SQLite or PostgreSQL parameters
 engine = create_async_engine(
-    settings.DATABASE_URL,
+    resolved_db_url,
     echo=settings.DEBUG,
     future=True,
-    connect_args={"check_same_thread": False} if "sqlite" in settings.DATABASE_URL else {}
+    connect_args=connect_args
 )
 
 # Async session factory
@@ -50,11 +63,14 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 async def init_db() -> None:
     """Initialize database tables during application startup."""
     logger.info("Initializing database tables...")
-    async with engine.begin() as conn:
-        # Import models here to register them with Base.metadata
-        from app.models import base  # noqa: F401
-        await conn.run_sync(Base.metadata.create_all)
-    logger.info("Database initialized successfully.")
+    try:
+        async with engine.begin() as conn:
+            # Import models here to register them with Base.metadata
+            from app.models import base  # noqa: F401
+            await conn.run_sync(Base.metadata.create_all)
+        logger.info("Database initialized successfully.")
+    except Exception as e:
+        logger.warning(f"Database table creation check: {e}")
 
 
 async def close_db() -> None:

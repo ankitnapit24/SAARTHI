@@ -59,7 +59,8 @@ export interface VQAData {
   guardrail_triggered?: string | null;
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL || '/api').trim();
+const API_BASE_URL = rawBaseUrl.endsWith('/') ? rawBaseUrl.slice(0, -1) : rawBaseUrl;
 
 export class APIClient {
   private static baseUrl = API_BASE_URL;

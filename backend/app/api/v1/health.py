@@ -26,13 +26,15 @@ async def check_health(db: AsyncSession = Depends(get_db)) -> APIResponse[Health
     except Exception as e:
         db_status = f"unhealthy: {str(e)}"
 
+    db_engine = "postgresql+asyncpg" if "postgres" in settings.DATABASE_URL else "sqlite+aiosqlite"
+
     health_data = HealthStatusData(
         status="healthy" if db_status == "healthy" else "degraded",
         version=settings.VERSION,
         environment=settings.ENVIRONMENT,
         database=DatabaseHealth(
             status=db_status,
-            engine="sqlite+aiosqlite"
+            engine=db_engine
         ),
         modules_registered=["core", "see", "express", "speak"]
     )

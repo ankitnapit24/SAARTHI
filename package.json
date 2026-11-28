@@ -4,6 +4,7 @@
   "private": true,
   "description": "SAARTHI — AI-Powered Accessibility Web Application",
   "scripts": {
+    "build": "npm --prefix frontend run build",
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:backend": "powershell -ExecutionPolicy Bypass -Command \"backend\\.venv\\Scripts\\uvicorn app.main:app --app-dir backend --reload --port 8000\"",
     "build:frontend": "npm --prefix frontend run build",
