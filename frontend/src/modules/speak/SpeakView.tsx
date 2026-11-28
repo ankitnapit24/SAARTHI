@@ -39,7 +39,7 @@ interface SoundEvent {
   level: number;
 }
 
-type CaptionLanguage = 'en-IN' | 'en-US' | 'hi-IN';
+type CaptionLanguage = 'hi-IN' | 'en-IN' | 'en-US';
 type CaptionFontSize = 'normal' | 'large' | 'xlarge';
 
 export const SpeakView: React.FC = () => {
@@ -51,7 +51,7 @@ export const SpeakView: React.FC = () => {
   // --------------------------------------------------------------------------
   const [captions, setCaptions] = useState<CaptionItem[]>([]);
   const [interimText, setInterimText] = useState<string>('');
-  const [captionLanguage, setCaptionLanguage] = useState<CaptionLanguage>('en-IN');
+  const [captionLanguage, setCaptionLanguage] = useState<CaptionLanguage>('hi-IN');
   const [fontSize, setFontSize] = useState<CaptionFontSize>('normal');
   const [autoScroll, setAutoScroll] = useState<boolean>(true);
   const [copied, setCopied] = useState<boolean>(false);
@@ -150,7 +150,12 @@ export const SpeakView: React.FC = () => {
                 id: `${Date.now()}-${Math.random().toString(36).substr(2, 6)}`,
                 text: trimmed,
                 timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-                language: lang === 'hi-IN' ? 'Hindi' : 'English',
+                language:
+                  lang === 'hi-IN'
+                    ? 'हिन्दी (Hindi)'
+                    : lang === 'en-IN'
+                    ? 'English (India)'
+                    : 'English (US)',
               };
               setCaptions((prev) => [...prev, newItem]);
             }
@@ -193,12 +198,36 @@ export const SpeakView: React.FC = () => {
     }
   }, [stopSpeechRecognition]);
 
-  // Restart recognition if language changes while active
-  useEffect(() => {
-    if (isActive && isTranscribingRef.current) {
-      startSpeechRecognition(captionLanguage);
-    }
-  }, [captionLanguage, isActive, startSpeechRecognition]);
+  // Clean, seamless language switcher
+  const handleLanguageChange = useCallback(
+    (newLang: CaptionLanguage) => {
+      setCaptionLanguage(newLang);
+      announce(
+        newLang === 'hi-IN'
+          ? 'हिन्दी स्पीच रिकॉग्निशन सक्रिय। आप अब हिन्दी में बोल सकते हैं।'
+          : newLang === 'en-IN'
+          ? 'English India speech recognition active'
+          : 'English US speech recognition active',
+        'polite'
+      );
+
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.onend = null;
+          recognitionRef.current.onerror = null;
+          recognitionRef.current.abort();
+        } catch {}
+        recognitionRef.current = null;
+      }
+
+      if (isActive) {
+        setTimeout(() => {
+          startSpeechRecognition(newLang);
+        }, 120);
+      }
+    },
+    [isActive, announce, startSpeechRecognition]
+  );
 
   // --------------------------------------------------------------------------
   // Web Audio API: Real-time Frequency Analyser & Sound Event Classifier
@@ -633,21 +662,6 @@ export const SpeakView: React.FC = () => {
             title="Live Caption Stream (Speech-to-Text)"
             headerAction={
               <div className="flex items-center gap-2 flex-wrap">
-                {/* Language Selector */}
-                <div className="flex items-center gap-1 bg-black border border-neutral-800 rounded-lg px-2 py-1 text-xs">
-                  <Globe className="w-3.5 h-3.5 text-neutral-400" />
-                  <select
-                    value={captionLanguage}
-                    onChange={(e) => setCaptionLanguage(e.target.value as CaptionLanguage)}
-                    className="bg-transparent text-neutral-200 text-xs focus:outline-none cursor-pointer"
-                    aria-label="Select transcription language"
-                  >
-                    <option value="en-IN" className="bg-neutral-900">English (India)</option>
-                    <option value="en-US" className="bg-neutral-900">English (US)</option>
-                    <option value="hi-IN" className="bg-neutral-900">Hindi (हिन्दी)</option>
-                  </select>
-                </div>
-
                 {/* Font Size Selector */}
                 <div className="flex items-center gap-1 bg-black border border-neutral-800 rounded-lg p-0.5 text-xs">
                   <button
@@ -718,6 +732,75 @@ export const SpeakView: React.FC = () => {
             }
           >
             <div className="space-y-3">
+              {/* Prominent STT Language Switcher Pill Bar */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-neutral-950 border-2 border-neutral-800 rounded-xl">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-yellow-400/10 text-yellow-400">
+                    <Globe className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-bold text-white uppercase tracking-wider block">
+                      STT Speech Language:
+                    </span>
+                    <span className="text-[11px] text-neutral-400">
+                      {captionLanguage === 'hi-IN'
+                        ? '🇮🇳 हिन्दी में बोलें (Recognizing Hindi speech)'
+                        : '🇮🇳 Speak in English'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => handleLanguageChange('hi-IN')}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border-2 ${
+                      captionLanguage === 'hi-IN'
+                        ? 'bg-yellow-400 text-black border-yellow-300 shadow-[0_0_15px_rgba(250,204,21,0.5)] font-black'
+                        : 'bg-neutral-900 border-neutral-700 text-neutral-300 hover:text-white hover:border-yellow-400/50'
+                    }`}
+                    aria-pressed={captionLanguage === 'hi-IN'}
+                  >
+                    <span className="text-sm">🇮🇳</span>
+                    <span>हिन्दी (Hindi)</span>
+                    {captionLanguage === 'hi-IN' && (
+                      <span className="w-2 h-2 rounded-full bg-black animate-ping ml-0.5" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleLanguageChange('en-IN')}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border-2 ${
+                      captionLanguage === 'en-IN'
+                        ? 'bg-yellow-400 text-black border-yellow-300 shadow-[0_0_15px_rgba(250,204,21,0.5)] font-black'
+                        : 'bg-neutral-900 border-neutral-700 text-neutral-300 hover:text-white hover:border-yellow-400/50'
+                    }`}
+                    aria-pressed={captionLanguage === 'en-IN'}
+                  >
+                    <span className="text-sm">🇮🇳</span>
+                    <span>English (India)</span>
+                    {captionLanguage === 'en-IN' && (
+                      <span className="w-2 h-2 rounded-full bg-black animate-ping ml-0.5" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleLanguageChange('en-US')}
+                    className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border-2 ${
+                      captionLanguage === 'en-US'
+                        ? 'bg-yellow-400 text-black border-yellow-300 shadow-[0_0_15px_rgba(250,204,21,0.5)] font-black'
+                        : 'bg-neutral-900 border-neutral-700 text-neutral-300 hover:text-white hover:border-yellow-400/50'
+                    }`}
+                    aria-pressed={captionLanguage === 'en-US'}
+                  >
+                    <span className="text-sm">🌐</span>
+                    <span>English (US)</span>
+                  </button>
+                </div>
+              </div>
+
               {/* Transcript Display Box */}
               <div
                 className="bg-black border-2 border-neutral-800 rounded-xl p-4 md:p-5 h-[340px] overflow-y-auto space-y-3 font-sans relative scroll-smooth focus:outline-none focus:border-yellow-400"
@@ -731,11 +814,19 @@ export const SpeakView: React.FC = () => {
                     <FileText className="w-10 h-10 text-neutral-700" aria-hidden="true" />
                     <div>
                       <p className="font-bold text-neutral-300 text-base">
-                        {isActive ? 'Listening for speech...' : 'Captions Engine Ready'}
+                        {isActive
+                          ? captionLanguage === 'hi-IN'
+                            ? 'माइक सक्रिय है — कृपया हिन्दी में बोलें...'
+                            : 'Listening for speech...'
+                          : captionLanguage === 'hi-IN'
+                          ? 'हिन्दी स्पीच रिकॉग्निशन तैयार है'
+                          : 'Captions Engine Ready'}
                       </p>
                       <p className="text-xs text-neutral-500 max-w-sm mt-1">
                         {isActive
-                          ? 'Speak naturally into your microphone. Words will appear here in real time with high accuracy.'
+                          ? captionLanguage === 'hi-IN'
+                            ? 'माइक चालू है। अपने माइक्रोफ़ोन में हिन्दी में स्पष्ट बोलें (उदा. "नमस्ते, आप कैसे हैं?")। आपके शब्द तुरंत स्क्रीन पर दिखेंगे।'
+                            : 'Speak naturally into your microphone. Words will appear here in real time with high accuracy.'
                           : 'Press "Start Hearing Assistance" above to initialize continuous speech transcription.'}
                       </p>
                     </div>
@@ -751,6 +842,9 @@ export const SpeakView: React.FC = () => {
                           <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
                             <Volume2 className="w-3.5 h-3.5" />
                             <span>Speaker</span>
+                            <span className="px-1.5 py-0.5 rounded bg-neutral-800 text-[10px] text-yellow-400 font-normal">
+                              {item.language}
+                            </span>
                           </span>
                           <span>{item.timestamp}</span>
                         </div>
@@ -766,7 +860,11 @@ export const SpeakView: React.FC = () => {
                         <div className="flex items-center justify-between text-[11px] text-yellow-400 font-mono">
                           <span className="flex items-center gap-1.5 font-bold">
                             <span className="w-2 h-2 rounded-full bg-yellow-400 animate-ping" />
-                            <span>Transcribing live speech...</span>
+                            <span>
+                              {captionLanguage === 'hi-IN'
+                                ? 'लाइव हिन्दी ट्रांसक्रिप्शन (Hindi STT)...'
+                                : 'Transcribing live speech...'}
+                            </span>
                           </span>
                         </div>
                         <p className={`text-yellow-200 italic leading-relaxed ${fontSizeClasses[fontSize]}`}>
@@ -788,7 +886,10 @@ export const SpeakView: React.FC = () => {
                   </span>
                   <span>•</span>
                   <span className="font-mono">
-                    Language: <strong className="text-yellow-400">{captionLanguage}</strong>
+                    Language:{' '}
+                    <strong className="text-yellow-400">
+                      {captionLanguage === 'hi-IN' ? '🇮🇳 हिन्दी (Hindi - hi-IN)' : captionLanguage}
+                    </strong>
                   </span>
                 </div>
                 <label className="flex items-center gap-1.5 cursor-pointer text-neutral-400 hover:text-white">
@@ -821,8 +922,16 @@ export const SpeakView: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-neutral-400 text-xs">
-                  Continuous bilingual speech recognition with instant streaming transcription.
+                  Continuous bilingual speech recognition with native Hindi (हिन्दी) and English support.
                 </p>
+                <div className="flex items-center gap-2 pt-1 text-[11px]">
+                  <span className="px-2 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-yellow-400 font-bold">
+                    🇮🇳 हिन्दी (hi-IN)
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-neutral-300 font-bold">
+                    🇮🇳 English (en-IN)
+                  </span>
+                </div>
               </div>
 
               <div className="p-3 bg-neutral-950 border border-neutral-800 rounded-xl space-y-1">
