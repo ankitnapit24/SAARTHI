@@ -37,6 +37,7 @@ import { Card } from '@/components/ui/Card';
 import { ErrorMessage } from '@/components/ui/ErrorMessage';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useA11yStore } from '@/store/useA11yStore';
+import { useDeviceStore } from '@/store/useDeviceStore';
 import { OCREngine } from '@/core/ocr/OCREngine';
 import { OCRLanguage, OCRResult, OCRProgress } from '@/core/ocr/types';
 import { SpeechSynthesizer } from '@/core/speech/SpeechSynthesizer';
@@ -68,6 +69,7 @@ export const SeeView: React.FC = () => {
     captureBlob,
   } = useCamera(false);
   const { announce } = useA11yStore();
+  const { backendOnline } = useDeviceStore();
 
   // Speech Synthesizer
   const synth = SpeechSynthesizer.getInstance();
@@ -573,9 +575,19 @@ export const SeeView: React.FC = () => {
               <Eye className="w-8 h-8 text-yellow-400" aria-hidden="true" />
               <span>SEE Module</span>
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-black tracking-wider bg-yellow-400/20 text-yellow-300 border border-yellow-400/40 uppercase">
-              Phase 1, 2, 3 & 4 Active
-            </span>
+            {backendOnline === true ? (
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-black tracking-wider bg-emerald-400/20 text-emerald-300 border border-emerald-400/40 uppercase">
+                Backend Connected
+              </span>
+            ) : backendOnline === false ? (
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-black tracking-wider bg-red-400/20 text-red-300 border border-red-400/40 uppercase">
+                Backend Offline
+              </span>
+            ) : (
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-black tracking-wider bg-neutral-400/20 text-neutral-300 border border-neutral-400/40 uppercase">
+                Checking Backend...
+              </span>
+            )}
           </div>
           <p className="text-neutral-400 text-sm mt-1">
             Visual Question Answering (VQA), Scene Description, Real-time Object Detection, and OCR Document Reading.
@@ -1744,20 +1756,63 @@ export const SeeView: React.FC = () => {
             </Card>
           )}
 
-          {/* Module Status Card */}
-          <Card title="Module Status: Phase 1, 2 & 3 Active" headerAction={<Layers className="w-5 h-5 text-neutral-400" />}>
-            <div className="space-y-2 text-xs text-neutral-400">
-              <div className="flex items-center justify-between font-bold text-yellow-400 bg-yellow-950/60 p-2 rounded-lg border border-yellow-800">
-                <span>Phase 3: Scene Description</span>
-                <span className="uppercase text-[10px] px-1.5 py-0.5 bg-yellow-900 text-yellow-200 rounded font-black">Active & Ready</span>
+          {/* Module Runtime Status Card */}
+          <Card title="Runtime Module Status" headerAction={<Layers className="w-5 h-5 text-neutral-400" />}>
+            <div className="space-y-2 text-xs">
+              {/* Phase 4: VQA */}
+              <div className="flex items-center justify-between font-bold p-2 rounded-lg border bg-neutral-900 border-neutral-800">
+                <span className="text-neutral-300">Phase 4: Visual Question Answering (VQA)</span>
+                {isAnsweringVQA ? (
+                  <span className="uppercase text-[10px] px-2 py-0.5 bg-yellow-900/80 text-yellow-200 rounded font-black border border-yellow-700 animate-pulse">Analyzing...</span>
+                ) : vqaError ? (
+                  <span className="uppercase text-[10px] px-2 py-0.5 bg-red-900/80 text-red-200 rounded font-black border border-red-700">Error</span>
+                ) : backendOnline === true ? (
+                  <span className="uppercase text-[10px] px-2 py-0.5 bg-emerald-900/80 text-emerald-200 rounded font-black border border-emerald-700">Ready</span>
+                ) : backendOnline === false ? (
+                  <span className="uppercase text-[10px] px-2 py-0.5 bg-red-900/80 text-red-200 rounded font-black border border-red-700">Offline</span>
+                ) : (
+                  <span className="uppercase text-[10px] px-2 py-0.5 bg-neutral-800 text-neutral-300 rounded font-black border border-neutral-700">Connecting...</span>
+                )}
               </div>
-              <div className="flex items-center justify-between font-bold text-emerald-400 bg-emerald-950/60 p-2 rounded-lg border border-emerald-800">
-                <span>Phase 2: Object Detection Engine</span>
-                <span className="uppercase text-[10px] px-1.5 py-0.5 bg-emerald-900 rounded font-black">Verified & Active</span>
+
+              {/* Phase 3: Scene Description */}
+              <div className="flex items-center justify-between font-bold p-2 rounded-lg border bg-neutral-900 border-neutral-800">
+                <span className="text-neutral-300">Phase 3: Scene Description</span>
+                {isDescribing ? (
+                  <span className="uppercase text-[10px] px-2 py-0.5 bg-yellow-900/80 text-yellow-200 rounded font-black border border-yellow-700 animate-pulse">Analyzing...</span>
+                ) : sceneError ? (
+                  <span className="uppercase text-[10px] px-2 py-0.5 bg-red-900/80 text-red-200 rounded font-black border border-red-700">Error</span>
+                ) : backendOnline === true ? (
+                  <span className="uppercase text-[10px] px-2 py-0.5 bg-emerald-900/80 text-emerald-200 rounded font-black border border-emerald-700">Ready</span>
+                ) : backendOnline === false ? (
+                  <span className="uppercase text-[10px] px-2 py-0.5 bg-red-900/80 text-red-200 rounded font-black border border-red-700">Offline</span>
+                ) : (
+                  <span className="uppercase text-[10px] px-2 py-0.5 bg-neutral-800 text-neutral-300 rounded font-black border border-neutral-700">Connecting...</span>
+                )}
               </div>
-              <div className="flex items-center justify-between font-bold text-emerald-400 bg-emerald-950/60 p-2 rounded-lg border border-emerald-800">
-                <span>Phase 1: OCR & Document Reading</span>
-                <span className="uppercase text-[10px] px-1.5 py-0.5 bg-emerald-900 rounded font-black">Verified & Active</span>
+
+              {/* Phase 2: Object Detection */}
+              <div className="flex items-center justify-between font-bold p-2 rounded-lg border bg-neutral-900 border-neutral-800">
+                <span className="text-neutral-300">Phase 2: Object Detection Engine</span>
+                {detectorError ? (
+                  <span className="uppercase text-[10px] px-2 py-0.5 bg-red-900/80 text-red-200 rounded font-black border border-red-700">Error</span>
+                ) : isModelLoading ? (
+                  <span className="uppercase text-[10px] px-2 py-0.5 bg-yellow-900/80 text-yellow-200 rounded font-black border border-yellow-700 animate-pulse">Loading Model</span>
+                ) : isDetecting ? (
+                  <span className="uppercase text-[10px] px-2 py-0.5 bg-emerald-900/80 text-emerald-200 rounded font-black border border-emerald-700 animate-pulse">Detecting</span>
+                ) : (
+                  <span className="uppercase text-[10px] px-2 py-0.5 bg-emerald-900/80 text-emerald-200 rounded font-black border border-emerald-700">Ready</span>
+                )}
+              </div>
+
+              {/* Phase 1: OCR */}
+              <div className="flex items-center justify-between font-bold p-2 rounded-lg border bg-neutral-900 border-neutral-800">
+                <span className="text-neutral-300">Phase 1: OCR & Document Reading</span>
+                {isProcessing ? (
+                  <span className="uppercase text-[10px] px-2 py-0.5 bg-yellow-900/80 text-yellow-200 rounded font-black border border-yellow-700 animate-pulse">Recognizing Text</span>
+                ) : (
+                  <span className="uppercase text-[10px] px-2 py-0.5 bg-emerald-900/80 text-emerald-200 rounded font-black border border-emerald-700">Ready</span>
+                )}
               </div>
             </div>
           </Card>

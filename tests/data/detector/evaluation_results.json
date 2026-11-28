@@ -10,10 +10,10 @@
     "precision": 84.38,
     "recall": 90,
     "f1Score": 87.1,
-    "meanLatencyMs": 196,
-    "minLatencyMs": 155,
-    "maxLatencyMs": 291,
-    "estimatedFps": 5.1
+    "meanLatencyMs": 245,
+    "minLatencyMs": 157,
+    "maxLatencyMs": 409,
+    "estimatedFps": 4.1
   },
   "conditionMetrics": {
     "standard_daylight": {
@@ -21,11 +21,11 @@
       "fp": 1,
       "fn": 1,
       "latencies": [
-        291,
-        199,
-        205,
-        155,
-        183
+        261,
+        157,
+        179,
+        301,
+        409
       ]
     },
     "low_lighting": {
@@ -33,11 +33,11 @@
       "fp": 2,
       "fn": 1,
       "latencies": [
-        183,
-        187,
-        206,
-        189,
-        174
+        179,
+        171,
+        165,
+        304,
+        389
       ]
     },
     "motion_blur": {
@@ -45,11 +45,11 @@
       "fp": 2,
       "fn": 1,
       "latencies": [
-        207,
-        205,
-        193,
-        184,
-        183
+        173,
+        176,
+        232,
+        303,
+        278
       ]
     }
   },
@@ -66,7 +66,7 @@
         "bus"
       ],
       "detectionsCount": 5,
-      "inferenceTimeMs": 291,
+      "inferenceTimeMs": 261,
       "precision": 1,
       "recall": 1
     },
@@ -82,7 +82,7 @@
         "bus"
       ],
       "detectionsCount": 4,
-      "inferenceTimeMs": 183,
+      "inferenceTimeMs": 179,
       "precision": 1,
       "recall": 1
     },
@@ -98,7 +98,7 @@
         "bus"
       ],
       "detectionsCount": 4,
-      "inferenceTimeMs": 207,
+      "inferenceTimeMs": 173,
       "precision": 1,
       "recall": 1
     },
@@ -112,7 +112,7 @@
         "person"
       ],
       "detectionsCount": 2,
-      "inferenceTimeMs": 199,
+      "inferenceTimeMs": 157,
       "precision": 1,
       "recall": 1
     },
@@ -127,7 +127,7 @@
         "tie"
       ],
       "detectionsCount": 3,
-      "inferenceTimeMs": 187,
+      "inferenceTimeMs": 171,
       "precision": 0.5,
       "recall": 1
     },
@@ -142,7 +142,7 @@
         "tie"
       ],
       "detectionsCount": 3,
-      "inferenceTimeMs": 205,
+      "inferenceTimeMs": 176,
       "precision": 0.5,
       "recall": 1
     },
@@ -160,7 +160,7 @@
         "car"
       ],
       "detectionsCount": 3,
-      "inferenceTimeMs": 205,
+      "inferenceTimeMs": 179,
       "precision": 1,
       "recall": 1
     },
@@ -178,7 +178,7 @@
         "car"
       ],
       "detectionsCount": 3,
-      "inferenceTimeMs": 206,
+      "inferenceTimeMs": 165,
       "precision": 1,
       "recall": 1
     },
@@ -196,7 +196,7 @@
         "car"
       ],
       "detectionsCount": 3,
-      "inferenceTimeMs": 193,
+      "inferenceTimeMs": 232,
       "precision": 1,
       "recall": 1
     },
@@ -213,7 +213,7 @@
         "dog"
       ],
       "detectionsCount": 3,
-      "inferenceTimeMs": 155,
+      "inferenceTimeMs": 301,
       "precision": 0.6666666666666666,
       "recall": 1
     },
@@ -230,7 +230,7 @@
         "dog"
       ],
       "detectionsCount": 3,
-      "inferenceTimeMs": 189,
+      "inferenceTimeMs": 304,
       "precision": 0.6666666666666666,
       "recall": 1
     },
@@ -247,7 +247,7 @@
         "horse"
       ],
       "detectionsCount": 3,
-      "inferenceTimeMs": 184,
+      "inferenceTimeMs": 303,
       "precision": 0.6666666666666666,
       "recall": 1
     },
@@ -262,7 +262,7 @@
         "horse"
       ],
       "detectionsCount": 4,
-      "inferenceTimeMs": 183,
+      "inferenceTimeMs": 409,
       "precision": 1,
       "recall": 0.5
     },
@@ -277,7 +277,7 @@
         "horse"
       ],
       "detectionsCount": 5,
-      "inferenceTimeMs": 174,
+      "inferenceTimeMs": 389,
       "precision": 1,
       "recall": 0.5
     },
@@ -292,7 +292,7 @@
         "horse"
       ],
       "detectionsCount": 4,
-      "inferenceTimeMs": 183,
+      "inferenceTimeMs": 278,
       "precision": 1,
       "recall": 0.5
     }

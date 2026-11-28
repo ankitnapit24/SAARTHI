@@ -13,9 +13,16 @@ import {
   SpatialZone,
 } from './types';
 
-// Configure ONNX Runtime WebAssembly environment paths
-ort.env.wasm.numThreads = 2;
-ort.env.wasm.simd = true;
+// Configure ONNX Runtime WebAssembly environment paths and assets
+if (typeof window !== 'undefined') {
+  ort.env.wasm.wasmPaths = '/';
+  if (!window.crossOriginIsolated) {
+    ort.env.wasm.numThreads = 1;
+  } else {
+    ort.env.wasm.numThreads = Math.min(2, navigator.hardwareConcurrency || 1);
+  }
+  ort.env.wasm.simd = true;
+}
 
 export class DetectorEngine {
   private static instance: DetectorEngine;
@@ -54,13 +61,24 @@ export class DetectorEngine {
 
     this.isInitializing = true;
     try {
-      // Create session with WebAssembly execution provider
-      const session = await ort.InferenceSession.create(this.modelUrl, {
-        executionProviders: ['wasm'],
-        graphOptimizationLevel: 'all',
-      });
-      this.session = session;
-      return session;
+      try {
+        // Create session with WebAssembly execution provider
+        const session = await ort.InferenceSession.create(this.modelUrl, {
+          executionProviders: ['wasm'],
+          graphOptimizationLevel: 'all',
+        });
+        this.session = session;
+        return session;
+      } catch (firstErr) {
+        console.warn('Initial multi-thread ONNX session creation failed, retrying with single-thread fallback:', firstErr);
+        ort.env.wasm.numThreads = 1;
+        const session = await ort.InferenceSession.create(this.modelUrl, {
+          executionProviders: ['wasm'],
+          graphOptimizationLevel: 'basic',
+        });
+        this.session = session;
+        return session;
+      }
     } finally {
       this.isInitializing = false;
     }

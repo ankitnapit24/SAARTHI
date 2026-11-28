@@ -1,6 +1,6 @@
 # SAARTHI — Independent OCR Accuracy & Metric Audit Report
 
-**Date:** 2026-11-27T20:15:02.083Z  
+**Date:** 2026-11-28T09:15:41.741Z  
 **Auditor:** Senior Full-Stack & AI/ML Engineer  
 **Engine Under Audit:** Tesseract.js (v5.1.1 WebAssembly / LSTM Engine)  
 **Trained Models Verified:** `eng.traineddata`, `hin.traineddata`, `eng+hin` bilingual composite  
@@ -27,17 +27,17 @@
 
 | Sample ID | Category & Description | Lang | Conf. | Strict CER | Strict WER | Norm CER | Norm WER | Latency |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **sample_1_eng_clean** | Clean English: Standard printed clean English text at 28pt | `eng` | 95% | **0.00%** | 0.00% | 0.00% | 0.00% | 419 ms |
-| **sample_2_eng_multifont** | Multifont Structure: Printed English text with header and varying font weights | `eng` | 94% | **0.00%** | 0.00% | 0.00% | 0.00% | 279 ms |
-| **sample_3_hin_clean** | Clean Hindi: Clean printed Hindi Devanagari script at 32pt | `hin` | 85% | **23.19%** | 35.29% | 24.24% | 35.29% | 322 ms |
-| **sample_4_bilingual_mixed** | Bilingual Mixed: Bilingual medicine instructions mixing English and Hindi | `eng+hin` | 92% | **2.60%** | 6.67% | 2.74% | 6.67% | 486 ms |
-| **sample_5_doc_receipt** | Structured Document: Tabular invoice format with lines, numbers, and symbols | `eng` | 89% | **0.00%** | 0.00% | 0.00% | 0.00% | 322 ms |
-| **sample_6_eng_low_contrast** | Degraded Lighting: English warning notice under dim low-contrast lighting | `eng` | 95% | **0.00%** | 0.00% | 0.00% | 0.00% | 226 ms |
-| **sample_7_eng_gradient_shadow** | Non-Uniform Shadow: Document with harsh angled phone camera hand shadow across the text | `eng` | 0% | **100.00%** | 100.00% | 100.00% | 100.00% | 45 ms |
-| **sample_8_eng_skewed_12deg** | Skew / Rotation: Document tilted by 12 degrees camera orientation angle | `eng` | 60% | **18.42%** | 53.85% | 14.86% | 46.15% | 231 ms |
-| **sample_9_eng_sensor_noise** | Sensor Noise: Mobile camera image with high-ISO grainy sensor noise | `eng` | 44% | **46.84%** | 91.67% | 25.33% | 58.33% | 449 ms |
-| **sample_10_eng_small_print** | Small Body Text: Dense small pamphlet print at 16pt font size | `eng` | 91% | **1.38%** | 7.41% | 0.95% | 3.70% | 308 ms |
-| **sample_11_hin_degraded** | Degraded Hindi: Hindi public notice with mild blur and lighting shadow | `hin` | 0% | **100.00%** | 100.00% | 100.00% | 100.00% | 86 ms |
+| **sample_1_eng_clean** | Clean English: Standard printed clean English text at 28pt | `eng` | 95% | **0.00%** | 0.00% | 0.00% | 0.00% | 245 ms |
+| **sample_2_eng_multifont** | Multifont Structure: Printed English text with header and varying font weights | `eng` | 94% | **0.00%** | 0.00% | 0.00% | 0.00% | 201 ms |
+| **sample_3_hin_clean** | Clean Hindi: Clean printed Hindi Devanagari script at 32pt | `hin` | 85% | **23.19%** | 35.29% | 24.24% | 35.29% | 214 ms |
+| **sample_4_bilingual_mixed** | Bilingual Mixed: Bilingual medicine instructions mixing English and Hindi | `eng+hin` | 92% | **2.60%** | 6.67% | 2.74% | 6.67% | 249 ms |
+| **sample_5_doc_receipt** | Structured Document: Tabular invoice format with lines, numbers, and symbols | `eng` | 89% | **0.00%** | 0.00% | 0.00% | 0.00% | 202 ms |
+| **sample_6_eng_low_contrast** | Degraded Lighting: English warning notice under dim low-contrast lighting | `eng` | 95% | **0.00%** | 0.00% | 0.00% | 0.00% | 224 ms |
+| **sample_7_eng_gradient_shadow** | Non-Uniform Shadow: Document with harsh angled phone camera hand shadow across the text | `eng` | 0% | **100.00%** | 100.00% | 100.00% | 100.00% | 33 ms |
+| **sample_8_eng_skewed_12deg** | Skew / Rotation: Document tilted by 12 degrees camera orientation angle | `eng` | 60% | **18.42%** | 53.85% | 14.86% | 46.15% | 175 ms |
+| **sample_9_eng_sensor_noise** | Sensor Noise: Mobile camera image with high-ISO grainy sensor noise | `eng` | 44% | **46.84%** | 91.67% | 25.33% | 58.33% | 282 ms |
+| **sample_10_eng_small_print** | Small Body Text: Dense small pamphlet print at 16pt font size | `eng` | 91% | **1.38%** | 7.41% | 0.95% | 3.70% | 170 ms |
+| **sample_11_hin_degraded** | Degraded Hindi: Hindi public notice with mild blur and lighting shadow | `hin` | 0% | **100.00%** | 100.00% | 100.00% | 100.00% | 39 ms |
 
 ---
 
@@ -47,7 +47,7 @@
 - **Micro-Average Character Error Rate (CER):** **20.00%**
 - **Micro-Average Word Error Rate (WER):** **32.35%**
 - **Overall Character Accuracy:** **80.00%**
-- **Average Inference Latency:** **288 ms**
+- **Average Inference Latency:** **185 ms**
 
 ---
 
@@ -55,7 +55,7 @@
 
 ### [sample_1_eng_clean] Clean English
 - **Condition:** Standard printed clean English text at 28pt
-- **Language Mode:** `eng` | **Confidence:** 95% | **Latency:** 419 ms
+- **Language Mode:** `eng` | **Confidence:** 95% | **Latency:** 245 ms
 - **Strict CER:** 0.00% | **Strict WER:** 0.00%
 - **Character Edits:** Substitutions: 0, Deletions: 0, Insertions: 0
 - **Ground Truth:**
@@ -65,7 +65,7 @@
 
 ### [sample_2_eng_multifont] Multifont Structure
 - **Condition:** Printed English text with header and varying font weights
-- **Language Mode:** `eng` | **Confidence:** 94% | **Latency:** 279 ms
+- **Language Mode:** `eng` | **Confidence:** 94% | **Latency:** 201 ms
 - **Strict CER:** 0.00% | **Strict WER:** 0.00%
 - **Character Edits:** Substitutions: 0, Deletions: 0, Insertions: 0
 - **Ground Truth:**
@@ -75,7 +75,7 @@
 
 ### [sample_3_hin_clean] Clean Hindi
 - **Condition:** Clean printed Hindi Devanagari script at 32pt
-- **Language Mode:** `hin` | **Confidence:** 85% | **Latency:** 322 ms
+- **Language Mode:** `hin` | **Confidence:** 85% | **Latency:** 214 ms
 - **Strict CER:** 23.19% | **Strict WER:** 35.29%
 - **Character Edits:** Substitutions: 12, Deletions: 1, Insertions: 3
 - **Ground Truth:**
@@ -85,7 +85,7 @@
 
 ### [sample_4_bilingual_mixed] Bilingual Mixed
 - **Condition:** Bilingual medicine instructions mixing English and Hindi
-- **Language Mode:** `eng+hin` | **Confidence:** 92% | **Latency:** 486 ms
+- **Language Mode:** `eng+hin` | **Confidence:** 92% | **Latency:** 249 ms
 - **Strict CER:** 2.60% | **Strict WER:** 6.67%
 - **Character Edits:** Substitutions: 2, Deletions: 0, Insertions: 0
 - **Ground Truth:**
@@ -95,7 +95,7 @@
 
 ### [sample_5_doc_receipt] Structured Document
 - **Condition:** Tabular invoice format with lines, numbers, and symbols
-- **Language Mode:** `eng` | **Confidence:** 89% | **Latency:** 322 ms
+- **Language Mode:** `eng` | **Confidence:** 89% | **Latency:** 202 ms
 - **Strict CER:** 0.00% | **Strict WER:** 0.00%
 - **Character Edits:** Substitutions: 0, Deletions: 0, Insertions: 0
 - **Ground Truth:**
@@ -105,7 +105,7 @@
 
 ### [sample_6_eng_low_contrast] Degraded Lighting
 - **Condition:** English warning notice under dim low-contrast lighting
-- **Language Mode:** `eng` | **Confidence:** 95% | **Latency:** 226 ms
+- **Language Mode:** `eng` | **Confidence:** 95% | **Latency:** 224 ms
 - **Strict CER:** 0.00% | **Strict WER:** 0.00%
 - **Character Edits:** Substitutions: 0, Deletions: 0, Insertions: 0
 - **Ground Truth:**
@@ -115,7 +115,7 @@
 
 ### [sample_7_eng_gradient_shadow] Non-Uniform Shadow
 - **Condition:** Document with harsh angled phone camera hand shadow across the text
-- **Language Mode:** `eng` | **Confidence:** 0% | **Latency:** 45 ms
+- **Language Mode:** `eng` | **Confidence:** 0% | **Latency:** 33 ms
 - **Strict CER:** 100.00% | **Strict WER:** 100.00%
 - **Character Edits:** Substitutions: 0, Deletions: 97, Insertions: 0
 - **Ground Truth:**
@@ -125,7 +125,7 @@
 
 ### [sample_8_eng_skewed_12deg] Skew / Rotation
 - **Condition:** Document tilted by 12 degrees camera orientation angle
-- **Language Mode:** `eng` | **Confidence:** 60% | **Latency:** 231 ms
+- **Language Mode:** `eng` | **Confidence:** 60% | **Latency:** 175 ms
 - **Strict CER:** 18.42% | **Strict WER:** 53.85%
 - **Character Edits:** Substitutions: 12, Deletions: 2, Insertions: 0
 - **Ground Truth:**
@@ -135,7 +135,7 @@
 
 ### [sample_9_eng_sensor_noise] Sensor Noise
 - **Condition:** Mobile camera image with high-ISO grainy sensor noise
-- **Language Mode:** `eng` | **Confidence:** 44% | **Latency:** 449 ms
+- **Language Mode:** `eng` | **Confidence:** 44% | **Latency:** 282 ms
 - **Strict CER:** 46.84% | **Strict WER:** 91.67%
 - **Character Edits:** Substitutions: 0, Deletions: 2, Insertions: 35
 - **Ground Truth:**
@@ -145,7 +145,7 @@
 
 ### [sample_10_eng_small_print] Small Body Text
 - **Condition:** Dense small pamphlet print at 16pt font size
-- **Language Mode:** `eng` | **Confidence:** 91% | **Latency:** 308 ms
+- **Language Mode:** `eng` | **Confidence:** 91% | **Latency:** 170 ms
 - **Strict CER:** 1.38% | **Strict WER:** 7.41%
 - **Character Edits:** Substitutions: 2, Deletions: 1, Insertions: 0
 - **Ground Truth:**
@@ -155,7 +155,7 @@
 
 ### [sample_11_hin_degraded] Degraded Hindi
 - **Condition:** Hindi public notice with mild blur and lighting shadow
-- **Language Mode:** `hin` | **Confidence:** 0% | **Latency:** 86 ms
+- **Language Mode:** `hin` | **Confidence:** 0% | **Latency:** 39 ms
 - **Strict CER:** 100.00% | **Strict WER:** 100.00%
 - **Character Edits:** Substitutions: 0, Deletions: 41, Insertions: 0
 - **Ground Truth:**
