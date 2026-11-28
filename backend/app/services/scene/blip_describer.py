@@ -5,6 +5,8 @@ Runs local open-source BLIP (ViT-Base image captioning) on CPU or GPU.
 import time
 import logging
 import re
+import asyncio
+import threading
 from typing import Optional, List
 from PIL import Image
 from app.services.scene.base import BaseSceneDescriber
@@ -23,6 +25,8 @@ class BlipSceneDescriber(BaseSceneDescriber):
         self._model = None
         self._device = "cpu"
         self._is_available = None
+        self._load_lock = threading.Lock()
+        self._infer_lock = threading.Lock()
 
     def is_available(self) -> bool:
         """Check if torch and transformers dependencies are installed."""
@@ -63,31 +67,53 @@ class BlipSceneDescriber(BaseSceneDescriber):
 
         return False
 
-    def _load_model(self):
-        """Lazily load the model and processor into memory."""
+    def _load_model_sync(self):
+        """Thread-safe synchronous model loading."""
         if self._model is not None:
             return
 
+        with self._load_lock:
+            if self._model is not None:
+                return
+
+            import torch
+            from transformers import BlipProcessor, BlipForConditionalGeneration
+
+            logger.info(f"Loading BLIP VLM ({self.model_id}) on device: {self._device}...")
+            start = time.perf_counter()
+
+            # Attempt to load from local cache first to prevent blocking network hangs
+            try:
+                self._processor = BlipProcessor.from_pretrained(self.model_id, local_files_only=True)
+                self._model = BlipForConditionalGeneration.from_pretrained(self.model_id, local_files_only=True)
+            except Exception as exc:
+                logger.info(f"Local cache lookup failed ({exc}), loading from hub...")
+                self._processor = BlipProcessor.from_pretrained(self.model_id)
+                self._model = BlipForConditionalGeneration.from_pretrained(self.model_id)
+
+            self._model.to(self._device)
+            self._model.eval()
+
+            load_time = time.perf_counter() - start
+            logger.info(f"BLIP model loaded successfully in {load_time:.2f}s")
+
+    async def ensure_model_loaded(self):
+        """Ensure model is loaded without blocking the async event loop thread."""
+        if self._model is None:
+            await asyncio.to_thread(self._load_model_sync)
+
+    def _generate_caption_sync(self, rgb_img: Image.Image) -> str:
+        """Thread-safe synchronous caption generation."""
         import torch
-        from transformers import BlipProcessor, BlipForConditionalGeneration
 
-        logger.info(f"Loading BLIP VLM ({self.model_id}) on device: {self._device}...")
-        start = time.perf_counter()
-
-        # Attempt to load from local cache first to prevent blocking network hangs
-        try:
-            self._processor = BlipProcessor.from_pretrained(self.model_id, local_files_only=True)
-            self._model = BlipForConditionalGeneration.from_pretrained(self.model_id, local_files_only=True)
-        except Exception:
-            # If not in local cache, download from hub
-            self._processor = BlipProcessor.from_pretrained(self.model_id)
-            self._model = BlipForConditionalGeneration.from_pretrained(self.model_id)
-
-        self._model.to(self._device)
-        self._model.eval()
-
-        load_time = time.perf_counter() - start
-        logger.info(f"BLIP model loaded successfully in {load_time:.2f}s")
+        with self._infer_lock:
+            inputs = self._processor(rgb_img, return_tensors="pt").to(self._device)
+            with torch.no_grad():
+                out = self._model.generate(
+                    **inputs,
+                    max_new_tokens=40
+                )
+            return self._processor.decode(out[0], skip_special_tokens=True).strip()
 
     async def describe(
         self,
@@ -100,9 +126,8 @@ class BlipSceneDescriber(BaseSceneDescriber):
         if not self.is_available():
             raise RuntimeError("PyTorch or Transformers not installed for BLIP inference.")
 
-        # Ensure model is loaded
-        self._load_model()
-        import torch
+        # Ensure model is loaded non-blockingly
+        await self.ensure_model_loaded()
 
         rgb_img = image.convert("RGB")
         # Resize to max 512 for fast CPU inference if larger
@@ -110,16 +135,8 @@ class BlipSceneDescriber(BaseSceneDescriber):
         if max(rgb_img.size) > max_dim:
             rgb_img.thumbnail((max_dim, max_dim), Image.Resampling.BILINEAR)
 
-        # 1. Unconditional image captioning
-        inputs = self._processor(rgb_img, return_tensors="pt").to(self._device)
-        with torch.no_grad():
-            out = self._model.generate(
-                **inputs,
-                max_new_tokens=45,
-                num_beams=3,
-                repetition_penalty=1.2
-            )
-        caption = self._processor.decode(out[0], skip_special_tokens=True).strip()
+        # 1. Non-blocking unconditional image captioning via worker thread
+        caption = await asyncio.to_thread(self._generate_caption_sync, rgb_img)
 
         # 2. Extract grounded elements & format accessible presentation
         formatted_desc, detected_objects, scene_type, people_count = self._format_accessible_description(caption)

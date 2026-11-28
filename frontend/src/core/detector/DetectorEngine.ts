@@ -2,7 +2,7 @@
  * DetectorEngine: Manages local ONNX Runtime Web session for real-time object detection.
  */
 
-import * as ort from 'onnxruntime-web';
+import * as ort from 'onnxruntime-web/wasm';
 import { COCO_CLASSES } from './cocoClasses';
 import { ImageLetterboxer } from './letterbox';
 import { CandidateBox, applyNMS } from './nms';
@@ -16,11 +16,7 @@ import {
 // Configure ONNX Runtime WebAssembly environment paths and assets
 if (typeof window !== 'undefined') {
   ort.env.wasm.wasmPaths = '/';
-  if (!window.crossOriginIsolated) {
-    ort.env.wasm.numThreads = 1;
-  } else {
-    ort.env.wasm.numThreads = Math.min(2, navigator.hardwareConcurrency || 1);
-  }
+  ort.env.wasm.numThreads = 1;
   ort.env.wasm.simd = true;
 }
 
