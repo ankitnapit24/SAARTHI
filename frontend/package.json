@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "copy-wasm": "node -e \"const fs=require('fs'); const path=require('path'); const src=path.resolve('node_modules/onnxruntime-web/dist'); const dst=path.resolve('public'); fs.readdirSync(src).filter(f=>f.includes('ort-wasm')).forEach(f=>fs.copyFileSync(path.join(src,f), path.join(dst,f))); console.log('Copied ORT WASM files to public/');\"",
+    "copy-wasm": "node -e \"const fs=require('fs'); const path=require('path'); const src=path.resolve('node_modules/onnxruntime-web/dist'); const dst=path.resolve('public'); fs.readdirSync(src).filter(f=>f.endsWith('.wasm')).forEach(f=>fs.copyFileSync(path.join(src,f), path.join(dst,f))); console.log('Copied ORT WASM binaries to public/');\"",
     "dev": "npm run copy-wasm && vite",
     "build": "npm run copy-wasm && tsc && vite build",
     "lint": "tsc --noEmit",
