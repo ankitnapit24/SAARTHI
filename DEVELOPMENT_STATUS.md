@@ -157,6 +157,7 @@
   - Phase 1 OCR regression audit: **11/11 conditions PASSED**.
   - Phase 2 Object detection benchmark: **15/15 conditions PASSED (87.1% F1)**.
   - Phase 3 Scene description benchmark: **11/11 runs PASSED (100% grounding, 0 hallucinations)**.
+  - Local development runtime verified: FastAPI backend on port 8000 (with `python-multipart` added to dependencies) & Vite frontend on port 5173.
 
 ---
 
