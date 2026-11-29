@@ -114,8 +114,6 @@ async def answer_vqa_with_gemini(
                     else:
                         logger.warning(f"Gemini VQA returned status {resp.status_code} for {model_name}: {resp.text}")
                         break
-            else:
-                logger.warning(f"Gemini VQA API returned status {resp.status_code}: {resp.text[:200]}")
     except Exception as exc:
         logger.warning(f"Gemini VQA failed: {exc}")
 

@@ -107,11 +107,6 @@ async def describe_scene_with_gemini(
                     else:
                         logger.warning(f"Gemini API returned status {resp.status_code} for {model_name}: {resp.text}")
                         break
-                                fallback_reason=None,
-                                processing_time_ms=processing_ms,
-                            )
-            else:
-                logger.warning(f"Gemini API returned status {resp.status_code}: {resp.text[:200]}")
     except Exception as exc:
         logger.warning(f"Gemini Scene Description failed: {exc}")
 
