@@ -28,7 +28,14 @@ async def describe_scene_with_gemini(
     start_time = time.perf_counter()
     b64_image = base64.b64encode(image_bytes).decode("utf-8")
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={api_key}"
+    candidate_models = [
+        "gemini-2.0-flash",
+        "gemini-2.5-flash",
+        "gemini-1.5-flash-latest",
+        "gemini-1.5-flash-8b",
+        "gemini-1.5-flash",
+        "gemini-1.5-pro",
+    ]
 
     prompt = (
         "You are an assistive vision assistant for visually impaired users. "
@@ -62,32 +69,44 @@ async def describe_scene_with_gemini(
 
     try:
         async with httpx.AsyncClient(timeout=20.0) as client:
-            resp = await client.post(url, json=payload)
-            if resp.status_code == 200:
-                data = resp.json()
-                candidates = data.get("candidates", [])
-                if candidates:
-                    parts = candidates[0].get("content", {}).get("parts", [])
-                    if parts:
-                        raw_text = parts[0].get("text", "").strip()
-                        if raw_text:
-                            # Parse entities and scene type
-                            formatter = BlipSceneDescriber()
-                            _, detected_objects, scene_type, people_count = formatter._format_accessible_description(raw_text)
+            for model_name in candidate_models:
+                for api_ver in ["v1beta", "v1"]:
+                    url = f"https://generativelanguage.googleapis.com/{api_ver}/models/{model_name}:generateContent?key={api_key}"
+                    resp = await client.post(url, json=payload)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        candidates = data.get("candidates", [])
+                        if candidates:
+                            parts = candidates[0].get("content", {}).get("parts", [])
+                            if parts:
+                                raw_text = parts[0].get("text", "").strip()
+                                if raw_text:
+                                    formatter = BlipSceneDescriber()
+                                    _, detected_objects, scene_type, people_count = formatter._format_accessible_description(raw_text)
 
-                            processing_ms = int((time.perf_counter() - start_time) * 1000)
-                            return SceneDescriptionData(
-                                description=raw_text,
-                                language=language,
-                                confidence=None,
-                                scene_type=scene_type,
-                                objects_detected=detected_objects,
-                                people_count=people_count,
-                                lighting_condition="normal",
-                                engine="gemini-1.5-flash",
-                                provider="blip",
-                                is_neural=True,
-                                model_name="Google/gemini-1.5-flash",
+                                    processing_ms = int((time.perf_counter() - start_time) * 1000)
+                                    return SceneDescriptionData(
+                                        description=raw_text,
+                                        language=language,
+                                        confidence=None,
+                                        scene_type=scene_type,
+                                        objects_detected=detected_objects,
+                                        people_count=people_count,
+                                        lighting_condition="normal",
+                                        engine=f"gemini-{model_name}",
+                                        provider="blip",
+                                        is_neural=True,
+                                        model_name=f"Google/{model_name}",
+                                        disclaimer="AI Scene Description (Zero-RAM Cloud Multimodal Vision)",
+                                        fallback_reason=None,
+                                        processing_time_ms=processing_ms
+                                    )
+                    elif resp.status_code == 404:
+                        # Model not available on this version/endpoint, try next
+                        continue
+                    else:
+                        logger.warning(f"Gemini API returned status {resp.status_code} for {model_name}: {resp.text}")
+                        break
                                 fallback_reason=None,
                                 processing_time_ms=processing_ms,
                             )

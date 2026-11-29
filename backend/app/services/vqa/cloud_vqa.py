@@ -43,7 +43,14 @@ async def answer_vqa_with_gemini(
             guardrail_triggered=guardrail_res.category,
         )
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={api_key}"
+    candidate_models = [
+        "gemini-2.0-flash",
+        "gemini-2.5-flash",
+        "gemini-1.5-flash-latest",
+        "gemini-1.5-flash-8b",
+        "gemini-1.5-flash",
+        "gemini-1.5-pro",
+    ]
 
     prompt = (
         f"You are an assistive vision assistant for visually impaired users. "
@@ -76,29 +83,37 @@ async def answer_vqa_with_gemini(
 
     try:
         async with httpx.AsyncClient(timeout=20.0) as client:
-            resp = await client.post(url, json=payload)
-            if resp.status_code == 200:
-                data = resp.json()
-                candidates = data.get("candidates", [])
-                if candidates:
-                    parts = candidates[0].get("content", {}).get("parts", [])
-                    if parts:
-                        raw_text = parts[0].get("text", "").strip()
-                        if raw_text:
-                            processing_ms = int((time.perf_counter() - start_time) * 1000)
-                            return VQAData(
-                                answer=raw_text,
-                                original_question=question,
-                                language=language,
-                                provider="blip-vqa",
-                                model_name="Google/gemini-1.5-flash",
-                                is_neural=True,
-                                confidence=None,
-                                processing_time_ms=processing_ms,
-                                disclaimer="This AI-generated answer is an assistive aid.",
-                                fallback_reason=None,
-                                guardrail_triggered=None,
-                            )
+            for model_name in candidate_models:
+                for api_ver in ["v1beta", "v1"]:
+                    url = f"https://generativelanguage.googleapis.com/{api_ver}/models/{model_name}:generateContent?key={api_key}"
+                    resp = await client.post(url, json=payload)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        candidates = data.get("candidates", [])
+                        if candidates:
+                            parts = candidates[0].get("content", {}).get("parts", [])
+                            if parts:
+                                raw_text = parts[0].get("text", "").strip()
+                                if raw_text:
+                                    processing_ms = int((time.perf_counter() - start_time) * 1000)
+                                    return VQAData(
+                                        answer=raw_text,
+                                        original_question=question,
+                                        language=language,
+                                        provider="blip-vqa",
+                                        model_name=f"Google/{model_name}",
+                                        is_neural=True,
+                                        confidence=None,
+                                        processing_time_ms=processing_ms,
+                                        disclaimer="This AI-generated answer is an assistive aid.",
+                                        fallback_reason=None,
+                                        guardrail_triggered=None,
+                                    )
+                    elif resp.status_code == 404:
+                        continue
+                    else:
+                        logger.warning(f"Gemini VQA returned status {resp.status_code} for {model_name}: {resp.text}")
+                        break
             else:
                 logger.warning(f"Gemini VQA API returned status {resp.status_code}: {resp.text[:200]}")
     except Exception as exc:
