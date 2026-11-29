@@ -23,6 +23,7 @@ async def answer_vqa_with_gemini(
 ) -> Optional[VQAData]:
     """Execute Visual Question Answering using Google Gemini 1.5 Flash multimodal API."""
     start_time = time.perf_counter()
+    clean_api_key = api_key.strip().strip('"').strip("'")
     b64_image = base64.b64encode(image_bytes).decode("utf-8")
 
     mime_type = "image/jpeg"
@@ -91,7 +92,7 @@ async def answer_vqa_with_gemini(
         async with httpx.AsyncClient(timeout=20.0) as client:
             for model_name in candidate_models:
                 for api_ver in ["v1beta", "v1"]:
-                    url = f"https://generativelanguage.googleapis.com/{api_ver}/models/{model_name}:generateContent?key={api_key}"
+                    url = f"https://generativelanguage.googleapis.com/{api_ver}/models/{model_name}:generateContent?key={clean_api_key}"
                     resp = await client.post(url, json=payload)
                     if resp.status_code == 200:
                         data = resp.json()
