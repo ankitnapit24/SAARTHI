@@ -61,3 +61,56 @@ async def check_health(db: AsyncSession = Depends(get_db)) -> APIResponse[Health
         data=health_data,
         error=None
     )
+
+
+@router.get("/test-gemini")
+async def test_gemini():
+    """Diagnostic endpoint to test live connectivity to Google Gemini API."""
+    import os
+    import httpx
+
+    gemini_key = (
+        getattr(settings, "GEMINI_API_KEY", None)
+        or getattr(settings, "GOOGLE_API_KEY", None)
+        or os.getenv("GEMINI_API_KEY")
+        or os.getenv("GOOGLE_API_KEY")
+        or os.getenv("gemini_api_key")
+        or os.getenv("google_api_key")
+    )
+    clean_k = gemini_key.strip().strip('"').strip("'") if gemini_key else None
+    if not clean_k:
+        return {"error": "No GEMINI_API_KEY configured."}
+
+    results = {}
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        # Test text generateContent
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={clean_k}"
+        payload = {"contents": [{"parts": [{"text": "Say hello in 3 words"}]}]}
+        try:
+            r = await client.post(url, json=payload)
+            results["gemini-2.0-flash-v1beta"] = {"status": r.status_code, "body": r.text[:300]}
+        except Exception as e:
+            results["gemini-2.0-flash-v1beta"] = {"error": str(e)}
+
+        url_v1 = f"https://generativelanguage.googleapis.com/v1/models/gemini-2.0-flash:generateContent?key={clean_k}"
+        try:
+            r = await client.post(url_v1, json=payload)
+            results["gemini-2.0-flash-v1"] = {"status": r.status_code, "body": r.text[:300]}
+        except Exception as e:
+            results["gemini-2.0-flash-v1"] = {"error": str(e)}
+
+        # Also test ListModels
+        url_models = f"https://generativelanguage.googleapis.com/v1beta/models?key={clean_k}"
+        try:
+            r = await client.get(url_models)
+            if r.status_code == 200:
+                models_data = r.json()
+                model_names = [m.get("name") for m in models_data.get("models", []) if "generateContent" in m.get("supportedGenerationMethods", [])]
+                results["supported_models"] = model_names[:10]
+            else:
+                results["list_models_status"] = r.status_code
+                results["list_models_body"] = r.text[:300]
+        except Exception as e:
+            results["list_models_error"] = str(e)
+
+    return results
