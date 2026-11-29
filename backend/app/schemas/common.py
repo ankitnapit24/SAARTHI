@@ -37,3 +37,4 @@ class HealthStatusData(BaseModel):
     environment: str = Field(..., json_schema_extra={"example": "development"})
     database: DatabaseHealth
     modules_registered: List[str] = Field(default_factory=lambda: ["core", "see", "express", "speak"])
+    ai_vision_status: Optional[dict] = None
