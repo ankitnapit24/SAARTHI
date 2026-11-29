@@ -83,7 +83,7 @@ async def test_gemini():
 
     results = {}
     async with httpx.AsyncClient(timeout=15.0) as client:
-        for m in ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.0-flash"]:
+        for m in ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-2.5-pro", "gemini-pro-latest"]:
             for ver in ["v1beta", "v1"]:
                 url = f"https://generativelanguage.googleapis.com/{ver}/models/{m}:generateContent?key={clean_k}"
                 payload = {"contents": [{"parts": [{"text": "Hello in 2 words"}]}]}
