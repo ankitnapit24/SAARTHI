@@ -33,11 +33,11 @@ async def answer_vqa_with_gemini(
         mime_type = "image/webp"
 
     # Evaluate safety guardrails first
-    guardrail_res = evaluate_vqa_guardrails(question, language)
-    if guardrail_res.triggered:
+    guardrail_res = evaluate_vqa_guardrails(question)
+    if not guardrail_res.is_safe:
         processing_ms = int((time.perf_counter() - start_time) * 1000)
         return VQAData(
-            answer=guardrail_res.refusal_response or "This question cannot be answered safely.",
+            answer=guardrail_res.get_refusal(language=language) or "This question cannot be answered safely.",
             original_question=question,
             language=language,
             provider="guardrail",
@@ -139,11 +139,11 @@ async def answer_vqa_with_hf(
     start_time = time.perf_counter()
 
     # Evaluate safety guardrails first
-    guardrail_res = evaluate_vqa_guardrails(question, language)
-    if guardrail_res.triggered:
+    guardrail_res = evaluate_vqa_guardrails(question)
+    if not guardrail_res.is_safe:
         processing_ms = int((time.perf_counter() - start_time) * 1000)
         return VQAData(
-            answer=guardrail_res.refusal_response or "This question cannot be answered safely.",
+            answer=guardrail_res.get_refusal(language=language) or "This question cannot be answered safely.",
             original_question=question,
             language=language,
             provider="guardrail",
