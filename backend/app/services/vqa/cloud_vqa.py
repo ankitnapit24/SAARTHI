@@ -51,12 +51,11 @@ async def answer_vqa_with_gemini(
         )
 
     candidate_models = [
-        "gemini-3.8-flash",
         "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
         "gemini-flash-latest",
         "gemini-pro-latest",
         "gemini-2.5-flash",
-        "gemini-2.5-pro",
     ]
 
     prompt = (

@@ -83,15 +83,33 @@ async def test_gemini():
 
     results = {}
     async with httpx.AsyncClient(timeout=15.0) as client:
-        for m in ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-2.5-pro", "gemini-pro-latest"]:
+        for m in ["gemini-3.5-flash-lite", "gemini-3.8-flash"]:
             for ver in ["v1beta", "v1"]:
                 url = f"https://generativelanguage.googleapis.com/{ver}/models/{m}:generateContent?key={clean_k}"
-                payload = {"contents": [{"parts": [{"text": "Hello in 2 words"}]}]}
+                # Test text
+                payload_text = {"contents": [{"parts": [{"text": "Hello in 2 words"}]}]}
                 try:
-                    r = await client.post(url, json=payload)
-                    results[f"{m}-{ver}"] = {"status": r.status_code, "body": r.text[:200]}
+                    r = await client.post(url, json=payload_text)
+                    results[f"text-{m}-{ver}"] = {"status": r.status_code, "body": r.text[:200]}
                 except Exception as e:
-                    results[f"{m}-{ver}"] = {"error": str(e)}
+                    results[f"text-{m}-{ver}"] = {"error": str(e)}
+
+                # Test image inlineData
+                import base64
+                dummy_gif_b64 = "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                payload_img = {
+                    "contents": [{
+                        "parts": [
+                            {"text": "What is this?"},
+                            {"inlineData": {"mimeType": "image/gif", "data": dummy_gif_b64}}
+                        ]
+                    }]
+                }
+                try:
+                    r = await client.post(url, json=payload_img)
+                    results[f"image-{m}-{ver}"] = {"status": r.status_code, "body": r.text[:200]}
+                except Exception as e:
+                    results[f"image-{m}-{ver}"] = {"error": str(e)}
 
         # Also test ListModels
         url_models = f"https://generativelanguage.googleapis.com/v1beta/models?key={clean_k}"
