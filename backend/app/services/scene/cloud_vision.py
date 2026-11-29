@@ -79,7 +79,9 @@ async def describe_scene_with_gemini(
             for model_name in candidate_models:
                 for api_ver in ["v1beta", "v1"]:
                     url = f"https://generativelanguage.googleapis.com/{api_ver}/models/{model_name}:generateContent?key={clean_api_key}"
+                    logger.info(f"Attempting Gemini scene call: {model_name} ({api_ver})")
                     resp = await client.post(url, json=payload)
+                    logger.info(f"Gemini {model_name} ({api_ver}) status: {resp.status_code}")
                     if resp.status_code == 200:
                         data = resp.json()
                         candidates = data.get("candidates", [])

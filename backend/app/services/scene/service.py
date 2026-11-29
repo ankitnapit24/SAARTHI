@@ -71,20 +71,28 @@ class SceneDescriptionService:
         if img.width > max_dim or img.height > max_dim:
             img.thumbnail((max_dim, max_dim), Image.Resampling.BILINEAR)
 
-        # 1. Check for Cloud Vision AI (Gemini 1.5 Flash / Hugging Face Serverless)
-        # Enables zero-RAM, low-latency, neural vision on free cloud tiers
+        # 1. Check for Cloud Vision AI (Gemini Flash / Hugging Face Serverless)
         import os
         from app.core.config import settings
 
-        gemini_key = getattr(settings, "GEMINI_API_KEY", None) or getattr(settings, "GOOGLE_API_KEY", None) or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+        gemini_key = (
+            getattr(settings, "GEMINI_API_KEY", None)
+            or getattr(settings, "GOOGLE_API_KEY", None)
+            or os.getenv("GEMINI_API_KEY")
+            or os.getenv("GOOGLE_API_KEY")
+            or os.getenv("gemini_api_key")
+            or os.getenv("google_api_key")
+        )
+        logger.info(f"Scene description requested. Cloud vision key available: {bool(gemini_key)}")
         if gemini_key:
             try:
                 from app.services.scene.cloud_vision import describe_scene_with_gemini
                 cloud_res = await describe_scene_with_gemini(image_bytes, gemini_key, language=language, detail_level=detail_level)
                 if cloud_res:
                     return cloud_res
+                logger.warning("Cloud Gemini Scene Description returned None, proceeding to fallback.")
             except Exception as e:
-                logger.warning(f"Cloud Gemini Scene Description failed, falling back: {e}")
+                logger.warning(f"Cloud Gemini Scene Description failed, falling back: {e}", exc_info=True)
 
         hf_token = getattr(settings, "HF_TOKEN", None) or getattr(settings, "HUGGINGFACE_API_KEY", None) or os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACE_API_KEY")
         if hf_token:

@@ -90,19 +90,28 @@ class VQAService:
                 disclaimer="Safety Policy Refusal: This question involves physical navigation or identity safety."
             )
 
-        # Check Cloud AI (Gemini 1.5 Flash / Hugging Face Serverless)
+        # Check Cloud AI (Gemini Flash / Hugging Face Serverless)
         import os
         from app.core.config import settings
 
-        gemini_key = getattr(settings, "GEMINI_API_KEY", None) or getattr(settings, "GOOGLE_API_KEY", None) or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+        gemini_key = (
+            getattr(settings, "GEMINI_API_KEY", None)
+            or getattr(settings, "GOOGLE_API_KEY", None)
+            or os.getenv("GEMINI_API_KEY")
+            or os.getenv("GOOGLE_API_KEY")
+            or os.getenv("gemini_api_key")
+            or os.getenv("google_api_key")
+        )
+        logger.info(f"VQA requested for question '{clean_q}'. Cloud vision key available: {bool(gemini_key)}")
         if gemini_key:
             try:
                 from app.services.vqa.cloud_vqa import answer_vqa_with_gemini
                 cloud_ans = await answer_vqa_with_gemini(image_bytes, clean_q, gemini_key, language=language)
                 if cloud_ans:
                     return cloud_ans
+                logger.warning("Cloud Gemini VQA returned None, proceeding to fallback.")
             except Exception as e:
-                logger.warning(f"Cloud Gemini VQA failed, falling back: {e}")
+                logger.warning(f"Cloud Gemini VQA failed, falling back: {e}", exc_info=True)
 
         hf_token = getattr(settings, "HF_TOKEN", None) or getattr(settings, "HUGGINGFACE_API_KEY", None) or os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACE_API_KEY")
         if hf_token:
