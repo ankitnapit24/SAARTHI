@@ -37,7 +37,7 @@ export interface SceneDescriptionData {
   people_count?: number | null;
   lighting_condition?: string;
   engine: string;
-  provider: 'blip' | 'heuristic';
+  provider: 'blip' | 'heuristic' | 'gemini' | 'huggingface' | string;
   is_neural: boolean;
   model_name: string;
   fallback_reason?: string | null;
@@ -49,7 +49,7 @@ export interface VQAData {
   answer: string;
   original_question: string;
   language: string;
-  provider: 'blip-vqa' | 'heuristic' | 'guardrail';
+  provider: 'blip-vqa' | 'heuristic' | 'guardrail' | 'gemini' | 'huggingface' | string;
   model_name: string;
   is_neural: boolean;
   confidence?: number | null;

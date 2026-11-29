@@ -53,7 +53,7 @@ If you prefer setting it up manually:
    - **Build Command**: `pip install --upgrade pip && pip install -r requirements.txt`
    - **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1`
    - **Instance Type**: `Free`
-4. Add **Environment Variables** (under *Advanced*):
+4. Add **Environment Variables** (under *Advanced* or *Environment* tab):
    | Key | Value | Description |
    |---|---|---|
    | `PYTHON_VERSION` | `3.11.9` | Ensures compatible Python runtime |
@@ -61,8 +61,27 @@ If you prefer setting it up manually:
    | `DEBUG` | `false` | Disables debug logs |
    | `CORS_ORIGINS` | `*` | Allows requests from your Vercel frontend |
    | `DATABASE_URL` | `sqlite+aiosqlite:///./saarthi.db` | Zero-setup persistent/ephemeral SQLite |
-   | `SCENE_DESCRIPTION_ENGINE` | `heuristic` | Lightweight engine (<50MB RAM for Free 512MB tier) |
-5. Click **Create Web Service**.
+   | `SCENE_DESCRIPTION_ENGINE` | `auto` | Automatically uses Gemini Flash > HF > BLIP > Heuristic |
+   | `GEMINI_API_KEY` | `AIzaSy...` | **Recommended:** Free Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey) for full neural vision & VQA with 0 MB RAM usage |
+   | `HF_TOKEN` | *(optional)* | Free Hugging Face token for serverless BLIP fallback |
+5. Click **Create Web Service** (or Save Changes).
+
+---
+
+### Enabling Full AI Vision (Humans, Clothes, Objects) on Free Tier:
+Render free tier limits RAM to 512MB (loading local heavy PyTorch models causes OOM crashes).
+To enable full neural vision (detecting humans, what they are wearing, classroom/room objects, and answering visual questions):
+1. Go to [Google AI Studio (API Keys)](https://aistudio.google.com/app/apikey).
+2. Click **Create API Key** (it is 100% free with 1,500 requests/day, no credit card required).
+3. In your Render Dashboard:
+   - Click on your backend service (`saarthi-backend`).
+   - Go to the **Environment** tab.
+   - Add Environment Variable:
+     - **Key**: `GEMINI_API_KEY`
+     - **Value**: *(paste your API key)*
+   - Set `SCENE_DESCRIPTION_ENGINE` to `auto`.
+   - Click **Save Changes**.
+4. Render will restart in ~30 seconds. Your live app on Vercel will immediately start describing people, clothes, and scene details with full neural vision!
 
 ---
 

@@ -39,8 +39,8 @@ class SceneDescriptionService:
         if engine_cfg == "blip":
             return self._blip_describer
 
-        # Auto mode: Use BLIP if dependencies are available and model is cached/ready
-        if self._blip_describer.is_available() and self._blip_describer.is_cached_locally():
+        # Auto mode: Use BLIP if torch and transformers dependencies are installed
+        if self._blip_describer.is_available():
             return self._blip_describer
         return self._heuristic_describer
 
@@ -71,6 +71,32 @@ class SceneDescriptionService:
         if img.width > max_dim or img.height > max_dim:
             img.thumbnail((max_dim, max_dim), Image.Resampling.BILINEAR)
 
+        # 1. Check for Cloud Vision AI (Gemini 1.5 Flash / Hugging Face Serverless)
+        # Enables zero-RAM, low-latency, neural vision on free cloud tiers
+        import os
+        from app.core.config import settings
+
+        gemini_key = getattr(settings, "GEMINI_API_KEY", None) or getattr(settings, "GOOGLE_API_KEY", None) or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+        if gemini_key:
+            try:
+                from app.services.scene.cloud_vision import describe_scene_with_gemini
+                cloud_res = await describe_scene_with_gemini(image_bytes, gemini_key, language=language, detail_level=detail_level)
+                if cloud_res:
+                    return cloud_res
+            except Exception as e:
+                logger.warning(f"Cloud Gemini Scene Description failed, falling back: {e}")
+
+        hf_token = getattr(settings, "HF_TOKEN", None) or getattr(settings, "HUGGINGFACE_API_KEY", None) or os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACE_API_KEY")
+        if hf_token:
+            try:
+                from app.services.scene.cloud_vision import describe_scene_with_hf
+                cloud_res = await describe_scene_with_hf(image_bytes, hf_token=hf_token, language=language)
+                if cloud_res:
+                    return cloud_res
+            except Exception as e:
+                logger.warning(f"Cloud HF Scene Description failed, falling back: {e}")
+
+        # 2. Local BLIP or Heuristic Provider
         provider = self._select_provider()
         try:
             return await provider.describe(img, language=language, detail_level=detail_level)

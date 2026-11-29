@@ -21,6 +21,10 @@ services:
       - key: DATABASE_URL
         value: sqlite+aiosqlite:///./saarthi.db
       - key: SCENE_DESCRIPTION_ENGINE
-        value: heuristic
+        value: auto
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: HF_TOKEN
+        sync: false
       - key: MAX_UPLOAD_SIZE_MB
         value: "10"

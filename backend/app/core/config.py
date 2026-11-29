@@ -49,10 +49,14 @@ class Settings(BaseSettings):
     # Uploads & Rate limits
     MAX_UPLOAD_SIZE_MB: int = 10
 
-    # Vision-Language Models (Phase 3)
+    # Vision-Language Models (Phase 3 & Cloud AI)
     SCENE_DESCRIPTION_ENGINE: str = "auto"
     SCENE_DESCRIPTION_MODEL: str = "Salesforce/blip-image-captioning-base"
     OLLAMA_HOST: Union[str, None] = None
+    GEMINI_API_KEY: Union[str, None] = None
+    GOOGLE_API_KEY: Union[str, None] = None
+    HF_TOKEN: Union[str, None] = None
+    HUGGINGFACE_API_KEY: Union[str, None] = None
 
     model_config = SettingsConfigDict(
         env_file=".env",

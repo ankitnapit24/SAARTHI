@@ -32,7 +32,7 @@ class VQAService:
 
     def _select_provider(self) -> BaseVQADescriber:
         """Choose the optimal available provider based on local weights and environment."""
-        if self._blip_vqa.is_available() and self._blip_vqa.is_cached_locally():
+        if self._blip_vqa.is_available():
             return self._blip_vqa
         return self._heuristic_vqa
 
@@ -89,6 +89,30 @@ class VQAService:
                 guardrail_triggered=guardrail.category,
                 disclaimer="Safety Policy Refusal: This question involves physical navigation or identity safety."
             )
+
+        # Check Cloud AI (Gemini 1.5 Flash / Hugging Face Serverless)
+        import os
+        from app.core.config import settings
+
+        gemini_key = getattr(settings, "GEMINI_API_KEY", None) or getattr(settings, "GOOGLE_API_KEY", None) or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+        if gemini_key:
+            try:
+                from app.services.vqa.cloud_vqa import answer_vqa_with_gemini
+                cloud_ans = await answer_vqa_with_gemini(image_bytes, clean_q, gemini_key, language=language)
+                if cloud_ans:
+                    return cloud_ans
+            except Exception as e:
+                logger.warning(f"Cloud Gemini VQA failed, falling back: {e}")
+
+        hf_token = getattr(settings, "HF_TOKEN", None) or getattr(settings, "HUGGINGFACE_API_KEY", None) or os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACE_API_KEY")
+        if hf_token:
+            try:
+                from app.services.vqa.cloud_vqa import answer_vqa_with_hf
+                cloud_ans = await answer_vqa_with_hf(image_bytes, clean_q, hf_token=hf_token, language=language)
+                if cloud_ans:
+                    return cloud_ans
+            except Exception as e:
+                logger.warning(f"Cloud HF VQA failed, falling back: {e}")
 
         provider = self._select_provider()
         try:
