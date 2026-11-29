@@ -25,6 +25,12 @@ async def answer_vqa_with_gemini(
     start_time = time.perf_counter()
     b64_image = base64.b64encode(image_bytes).decode("utf-8")
 
+    mime_type = "image/jpeg"
+    if image_bytes.startswith(b"\x89PNG"):
+        mime_type = "image/png"
+    elif image_bytes.startswith(b"RIFF") and b"WEBP" in image_bytes[:16]:
+        mime_type = "image/webp"
+
     # Evaluate safety guardrails first
     guardrail_res = evaluate_vqa_guardrails(question, language)
     if guardrail_res.triggered:
@@ -67,8 +73,8 @@ async def answer_vqa_with_gemini(
                 "parts": [
                     {"text": prompt},
                     {
-                        "inline_data": {
-                            "mime_type": "image/jpeg",
+                        "inlineData": {
+                            "mimeType": mime_type,
                             "data": b64_image
                         }
                     }
@@ -113,7 +119,7 @@ async def answer_vqa_with_gemini(
                         continue
                     else:
                         logger.warning(f"Gemini VQA returned status {resp.status_code} for {model_name}: {resp.text}")
-                        break
+                        continue
     except Exception as exc:
         logger.warning(f"Gemini VQA failed: {exc}")
 
