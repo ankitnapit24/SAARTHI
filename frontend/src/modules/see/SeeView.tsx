@@ -96,7 +96,7 @@ export const SeeView: React.FC = () => {
   const [vqaImageBlob, setVqaImageBlob] = useState<Blob | null>(null);
   const [vqaPreviewUrl, setVqaPreviewUrl] = useState<string | null>(null);
   const [vqaQuestion, setVqaQuestion] = useState<string>('');
-  const [vqaLanguage, setVqaLanguage] = useState<'en' | 'hi'>('en');
+  const [vqaLanguage, setVqaLanguage] = useState<'en' | 'hi' | 'hinglish'>('hinglish');
   const [isAnsweringVQA, setIsAnsweringVQA] = useState<boolean>(false);
   const [vqaResult, setVqaResult] = useState<VQAData | null>(null);
   const [vqaError, setVqaError] = useState<string | null>(null);
@@ -359,10 +359,14 @@ export const SeeView: React.FC = () => {
       if (response.success && response.data) {
         setVqaResult(response.data);
         announce(`Answer: ${response.data.answer}`, 'polite');
+        const isHindiScriptOrHinglish =
+          response.data.language === 'hi' ||
+          vqaLanguage === 'hinglish' ||
+          /[\u0900-\u097F]/.test(response.data.answer);
         synth.speak(
           response.data.answer,
           'normal',
-          response.data.language === 'hi' ? 'hi-IN' : 'en-US'
+          isHindiScriptOrHinglish ? 'hi-IN' : 'en-US'
         );
       } else {
         const errorMsg = response.error?.message || 'Failed to answer question';
@@ -980,7 +984,7 @@ export const SeeView: React.FC = () => {
                     <Globe className="w-4 h-4 text-yellow-400" />
                     Language / भाषा
                   </label>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={() => setVqaLanguage('en')}
@@ -991,6 +995,17 @@ export const SeeView: React.FC = () => {
                       }`}
                     >
                       English
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVqaLanguage('hinglish')}
+                      className={`p-2.5 rounded-xl border-2 text-sm font-bold transition-all ${
+                        vqaLanguage === 'hinglish'
+                          ? 'bg-yellow-400 text-black border-yellow-400'
+                          : 'bg-neutral-900 text-neutral-300 border-neutral-700 hover:border-neutral-500'
+                      }`}
+                    >
+                      Hinglish
                     </button>
                     <button
                       type="button"
@@ -1312,7 +1327,13 @@ export const SeeView: React.FC = () => {
                           handleAnswerQuestion();
                         }
                       }}
-                      placeholder={vqaLanguage === 'hi' ? 'उदा. तस्वीर में क्या दिखाई दे रहा है?' : 'e.g. What is behind the person?'}
+                      placeholder={
+                        vqaLanguage === 'hi'
+                          ? 'उदा. तस्वीर में क्या दिखाई दे रहा है?'
+                          : vqaLanguage === 'hinglish'
+                          ? 'उदा. ye ladka konse colour ke kapde pehna h?'
+                          : 'e.g. What is the person wearing?'
+                      }
                       disabled={isAnsweringVQA}
                       className="flex-1 bg-black border-2 border-neutral-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-yellow-400 min-h-[44px]"
                     />
@@ -1362,7 +1383,7 @@ export const SeeView: React.FC = () => {
                     >
                       <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping" />
                       <span>
-                        Listening... Speak your question now ({vqaLanguage === 'hi' ? 'Hindi - हिन्दी' : 'English'}). Click mic again to stop.
+                        Listening... Speak your question now ({vqaLanguage === 'hi' ? 'Hindi - हिन्दी' : vqaLanguage === 'hinglish' ? 'Hinglish - हिंग्लिश' : 'English'}). Click mic again to stop.
                       </span>
                     </div>
                   )}

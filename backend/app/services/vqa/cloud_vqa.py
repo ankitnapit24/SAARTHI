@@ -58,14 +58,23 @@ async def answer_vqa_with_gemini(
         "gemini-2.5-flash",
     ]
 
+    clean_q = question.strip()
     prompt = (
         f"You are an assistive vision assistant for visually impaired users. "
-        f"Answer this question about the image directly, objectively, and concisely (1-2 sentences): '{question}'."
+        f"Answer this question about the image directly, objectively, and concisely in 1-2 sentences: '{clean_q}'.\n"
+        f"LANGUAGE INSTRUCTIONS:\n"
+        f"- The user may ask in English, Hindi (Devanagari), or Hinglish (Hindi written in Roman/English alphabet, e.g. 'ye ladka konse colour ke kapde pehna h', 'is photo me kya hai'). Accurately understand the question regardless of script or phrasing.\n"
     )
     if language == "hi":
-        prompt += " Respond in natural, grammatically correct Hindi (Devanagari script)."
+        prompt += "- Respond in natural, grammatically correct Hindi (Devanagari script)."
+    elif language in ("hinglish", "hi-en", "en-hi"):
+        prompt += "- Respond in natural, friendly conversational Hinglish (Hindi written using English alphabet, e.g. 'Is ladke ne pink/peach shirt aur black t-shirt pehni hai.')."
     else:
-        prompt += " Respond in clear English."
+        # Default / en
+        prompt += (
+            "- If the question was asked in Hinglish (Hindi in English letters), respond in natural conversational Hinglish so the user easily understands. "
+            "Otherwise, respond in clear, simple English."
+        )
 
     payload = {
         "contents": [

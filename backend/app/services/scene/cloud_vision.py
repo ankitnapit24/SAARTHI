@@ -52,6 +52,8 @@ async def describe_scene_with_gemini(
     )
     if language == "hi":
         prompt += " Provide the response in clear, natural Hindi (Devanagari script)."
+    elif language in ("hinglish", "hi-en", "en-hi"):
+        prompt += " Provide the response in natural, conversational Hinglish (Hindi words written using English alphabet, e.g. 'Photo me ek ladka dikh raha hai...')."
 
     payload = {
         "contents": [

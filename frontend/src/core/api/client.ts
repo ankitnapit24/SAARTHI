@@ -124,7 +124,7 @@ export class APIClient {
    */
   public static async describeScene(
     file: Blob | File,
-    language: 'en' | 'hi' = 'en',
+    language: 'en' | 'hi' | 'hinglish' | string = 'en',
     detailLevel: 'brief' | 'standard' = 'standard'
   ): Promise<APIResponse<SceneDescriptionData>> {
     const url = `${this.baseUrl}/see/describe-scene`;
@@ -178,7 +178,7 @@ export class APIClient {
   public static async answerQuestion(
     imageBlob: Blob,
     question: string,
-    language: 'en' | 'hi' = 'en'
+    language: 'en' | 'hi' | 'hinglish' | string = 'en'
   ): Promise<APIResponse<VQAData>> {
     const url = `${this.baseUrl}/see/answer-question`;
     const formData = new FormData();
