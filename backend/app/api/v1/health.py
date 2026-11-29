@@ -83,21 +83,15 @@ async def test_gemini():
 
     results = {}
     async with httpx.AsyncClient(timeout=15.0) as client:
-        # Test text generateContent
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={clean_k}"
-        payload = {"contents": [{"parts": [{"text": "Say hello in 3 words"}]}]}
-        try:
-            r = await client.post(url, json=payload)
-            results["gemini-2.0-flash-v1beta"] = {"status": r.status_code, "body": r.text[:300]}
-        except Exception as e:
-            results["gemini-2.0-flash-v1beta"] = {"error": str(e)}
-
-        url_v1 = f"https://generativelanguage.googleapis.com/v1/models/gemini-2.0-flash:generateContent?key={clean_k}"
-        try:
-            r = await client.post(url_v1, json=payload)
-            results["gemini-2.0-flash-v1"] = {"status": r.status_code, "body": r.text[:300]}
-        except Exception as e:
-            results["gemini-2.0-flash-v1"] = {"error": str(e)}
+        for m in ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.0-flash"]:
+            for ver in ["v1beta", "v1"]:
+                url = f"https://generativelanguage.googleapis.com/{ver}/models/{m}:generateContent?key={clean_k}"
+                payload = {"contents": [{"parts": [{"text": "Hello in 2 words"}]}]}
+                try:
+                    r = await client.post(url, json=payload)
+                    results[f"{m}-{ver}"] = {"status": r.status_code, "body": r.text[:200]}
+                except Exception as e:
+                    results[f"{m}-{ver}"] = {"error": str(e)}
 
         # Also test ListModels
         url_models = f"https://generativelanguage.googleapis.com/v1beta/models?key={clean_k}"
