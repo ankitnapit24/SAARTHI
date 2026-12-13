@@ -1,6 +1,6 @@
 # Multi-stage Dockerfile optimized for Render, Fly.io, or Railway free tiers
 FROM python:3.11-slim AS builder
-
+              
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
